@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monorepo Releases · Architecture Decision Record 01</title>
+<style>*{box-sizing:border-box}
+:root{--ink:#162e43;--muted:#50667a;--line:#d9e2eb;--paper:#f4f7fa;--green:#006d5e;--purple:#6646a0;--gap:clamp(14px,1.1vw,22px);font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--paper);font-size:clamp(15px,1.17vw,20px);font-variant-numeric:tabular-nums}
+body,h1,h2,p{margin:0}
+body{min-height:100vh}
+button,a{font:inherit;color:inherit;cursor:pointer}
+button{border:0;padding:0;background:none}
+a{text-decoration:none}
+:focus-visible{outline:3px solid #286ab8;outline-offset:-3px}
+.icon{vertical-align:middle;flex:none;width:1.17em;height:1.17em;display:inline-block}
+.icon.ai{color:var(--purple);font-size:1.1em}
+.mono,nav span,.brand span,.head h1 span,.progress,.key{font-family:Consolas,"Courier New",monospace}
+.frame{width:min(94vw,1640px);margin:auto}
+header,nav,.tools,.brand,.legend,button,.head,footer,.progress,.help,.take,.status,.key{display:flex;align-items:center}
+header,.head,nav,footer{justify-content:space-between}
+header{padding:1.05rem 0 .7rem}
+.tools,.brand{gap:.7rem}
+.logo-box{color:#91e9cf;background:var(--ink);display:grid;place-items:center;width:2.15rem;height:2.15rem;border-radius:.57rem}
+.logo-box svg{font-size:1.2rem}
+.brand b{font-size:1.1rem;letter-spacing:-.025em}
+.brand span{border-left:1px solid #bccad5;padding:.1rem 0 .1rem .75rem;font-size:.85rem;color:var(--muted);letter-spacing:.06em}
+button,.legend{font-size:.88rem;font-weight:600;gap:.5rem;justify-content:center}
+.legend{color:var(--purple);margin-right:.7rem}
+button{border:1px solid #d3dfe8;padding:.5rem .8rem;border-radius:.53rem;background:white;line-height:1.2;min-height:2.2rem}
+#full{padding:.5rem .63rem}
+button[hidden]{display:none}
+button:hover,nav a:hover{background:#e8eef5}
+nav{gap:.28rem;white-space:nowrap;border-bottom:1px solid #cfdbe5;overflow:auto;scrollbar-width:thin}
+nav a{display:flex;align-items:center;gap:.42em;color:var(--muted);padding:.85rem .43rem .77rem;font-size:.9rem;font-weight:600;border-bottom:3px solid transparent;letter-spacing:-.01em}
+nav a span{font-size:.91em;color:#708296;font-weight:500}
+nav [aria-current],nav [aria-current] span{color:var(--green);font-weight:700}
+nav [aria-current]{border-color:var(--green)}
+section{padding:1.45rem 0 .4rem;display:flex;flex-direction:column;gap:var(--gap)}
+.deck section:not(.on){display:none}
+.head{gap:1rem;margin-bottom:.15rem}
+.head h1{font-size:2.13rem;letter-spacing:-.038em;line-height:1.14}
+.head h1 span{font-size:.76em;font-weight:500;color:var(--green);letter-spacing:-.06em;vertical-align:.075em;margin-right:.6em}
+.head p{font-size:1.1rem;margin:.4rem 0 0;color:var(--muted);line-height:1.35}
+.status{color:var(--green);font-weight:650;font-size:.84rem;padding:.37em .9em;background:#deefe9;border:1px solid #bfded3;border-radius:1.5rem;white-space:nowrap}
+.status.open{background:#fff2dd;border-color:#efd7b2;color:#914812}
+.pane,.diagram{background:white;border:1px solid var(--line);border-radius:.78rem;box-shadow:0 2px 4px #11294004}
+.diagram{overflow-x:auto;scrollbar-width:thin}
+.diagram>svg{display:block;width:100%;margin:auto}
+.p1{--accent:#225aa9;--wash:#e5f0ff}
+.p2{--accent:#006d5e;--wash:#def5ee}
+.p3{--accent:#6c4aa2;--wash:#f1ebfc}
+.p4{--accent:#a74315;--wash:#ffebdc}
+.key{display:inline-flex;justify-content:center;border-radius:.39em;font-size:.9em;font-weight:650;color:var(--accent);background:var(--wash);line-height:1.1;padding:.29em .4em}
+.pains{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.pain{display:grid;grid-template-columns:1fr 32%;align-items:center;gap:1rem;min-height:clamp(180px,30vh,340px);padding:1.65rem 1.75rem;position:relative;overflow:hidden}
+.pain .key{font-size:1.04rem;letter-spacing:.02em}
+.pain h2{font-size:1.62rem;letter-spacing:-.035em;margin:.65rem 0 .5rem;line-height:1.16}
+.pain p{font-size:1.055rem;line-height:1.45;max-width:32ch;color:#425a6b}
+.pain>svg{width:100%;align-self:center}
+.matrix{overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left;font-size:.935rem;line-height:1.28}
+th,td{padding:.78rem .77rem;border-left:1px solid #e0e7ee;vertical-align:middle;text-wrap:pretty}
+th:first-child{border-left:none}
+thead th{font-size:.93em;font-weight:650;white-space:nowrap;background:#eaf0f6;padding:.63rem .62rem}
+thead th .key{margin-right:.38em;font-size:.91em}
+thead th:nth-child(n+4){background:#f8fafc}
+tbody tr{border-top:1px solid var(--line)}
+tbody th{font-weight:660;color:var(--ink)}
+tbody td{color:#2e465a}
+tbody small{display:table;font-size:.8em;font-weight:650;color:#4c6275;background:#ebf0f5;padding:.13em .55em;border-radius:.35em;margin-top:.3em}
+.selected small{background:#d2efe4;color:#006050}
+.selected{background:#f1fbf7}
+.selected th{box-shadow:inset 4px 0 var(--green);color:#075f52}
+.subhead th{height:auto;padding:.37em .78rem;font-size:.92em;background:#2a4558;color:white;letter-spacing:.01em}
+.subhead span{float:right;font-size:.96em;color:#e1ecf6;font-weight:500}
+.compact th:not([scope]),.compact td,.compact tbody th[scope]{padding-top:.5em;padding-bottom:.5em}
+.take{flex-wrap:wrap;gap:.52em 1.1em;justify-content:space-between;line-height:1.35;color:#334e62;font-size:.91rem;padding:.1rem .1rem .05rem}
+.take strong{margin-right:.45em;color:var(--ink)}
+.take a{color:var(--green);text-decoration:underline;text-underline-offset:.2em;white-space:nowrap}
+.take a .icon{font-size:.88em}
+.help{color:#563782;gap:.5em}
+.rules,.notes{display:grid;grid-template-columns:24% 38% 38%;align-items:center;line-height:1.33;font-size:.935rem;padding:.72rem 0}
+.rules>b,.rules>div,.notes>div{padding:0 1.1rem}
+.rules>div,.notes>div{border-left:1px solid var(--line);color:#415869}
+.rules>b{max-width:26ch}
+.rules strong,.notes strong{display:block;color:var(--ink);font-weight:650;margin-bottom:.2em}
+.cases{overflow:hidden;font-size:.9rem;line-height:1.32}
+.cases>div{display:grid;grid-template-columns:20% 35% 45%;padding:.44rem .78rem;gap:0}
+.cases>div>*{padding-right:.5em}
+.cases>div:first-child{background:#eaf0f6;font-size:.95em}
+.cases>div+div{border-top:1px solid var(--line)}
+.notes{grid-template-columns:repeat(3,1fr);padding:1rem 0;align-items:stretch}
+.notes>div{display:flex;gap:.6em}
+.notes>div:first-child{border-left:0}
+.notes b{font:600 .9em/1.45 Consolas,monospace;background:#e5eef6;color:#295477;flex:none;padding:.04em .5em;align-self:flex-start;border-radius:.3rem}
+footer{display:none;gap:1rem;margin:1.15rem 0 0;padding:.85rem 0 1.15rem;border-top:1px solid var(--line)}
+.deck footer{display:flex}
+#prev .icon{transform:rotate(180deg)}
+#prev:disabled{opacity:.44;cursor:default;background:transparent}
+#next{background:var(--ink);color:white;border-color:var(--ink);min-width:6rem}
+#next:hover{background:#205472}
+.progress{gap:.78rem;color:var(--muted);font-size:.88rem}
+.track{width:8rem;height:.35rem;background:#dbe4e9;overflow:hidden;border-radius:8px}
+.track div{height:100%;background:var(--green);border-radius:8px}
+@media screen and (min-width:941px) and (max-aspect-ratio:149/100) {
+ section{padding-top:2rem;gap:1.35rem}
+ .pain{min-height:29vh}
+ footer{margin-top:1.6rem}
+}
+@media screen and (min-width:941px) and (min-aspect-ratio:15/10){
+ :root{--gap:.72rem}
+ header{padding:.55rem 0 .18rem}
+ nav a{padding:.65rem .36rem .6rem}
+ section{padding:.87rem 0 0}
+ .head h1{font-size:1.96rem}
+ .head p{font-size:1.03rem;margin-top:.22em}
+ footer{margin:.68rem 0 0;padding:.6rem 0}
+ th,td{padding:.6rem .66rem}
+ .s4 .head,.s3 .head{margin:0}
+ .s4 .head h1,.s3 .head h1{font-size:1.8rem}
+ .s4 table{font-size:.89rem}
+ .s4 td,.s4 tbody th[scope]{padding:.4em .76em}
+ .s4 .subhead th{padding:.3em .7rem}
+ .s4 .diagram>svg{max-height:9.03rem}
+ .s3 .diagram>svg{max-height:12rem}
+ .s3 table td,.s3 tbody th{padding:.49em .6rem}
+ .cases>div{padding:.31rem .78rem}
+ .s3,.s4{gap:.52rem}
+}
+@media screen and (max-width:1180px){
+ :root{font-size:14px}
+ nav a{font-size:.85rem;padding-left:.25rem;padding-right:.25rem}
+ thead th{padding:.63rem .37rem}
+ table{font-size:.92rem}
+ th,td{padding:.6rem}
+}
+@media screen and (min-width:941px){
+ .deck .frame{display:flex;flex-direction:column;min-height:100vh}
+ .deck main{flex-grow:1}
+ .s0{padding-top:1.5rem;gap:1.32rem}
+}
+@media screen and (min-width:941px) and (max-width:1180px){
+ section,.s3,.s4{gap:.67rem;padding-top:.85rem}
+ header{padding:.6rem 0 .3rem}
+ .head h1{font-size:1.8rem}
+ .head p{font-size:1rem;margin:.26rem 0 0}
+ footer{margin:.6rem 0 0;padding:.6rem 0}
+ nav a{font-size:.83rem;gap:.3em;padding:.55rem .12rem}
+ th,td,.s3 table td,.s3 tbody th{padding:.48rem .52rem}
+ thead th{white-space:normal;text-wrap:balance}
+ tbody td,tbody th{text-wrap:wrap}
+ .s4 table{font-size:.9rem}
+ .s4 td,.s4 tbody th[scope]{padding:.36em .5em}
+ .cases>div{padding:.32em .6rem}
+ .take{font-size:.87rem}
+}
+@media screen and (max-width:940px){
+ nav a{font-size:.95rem;padding:.8em .65em}
+ .pain{grid-template-columns:1fr 29%;padding:1.3rem}
+ .diagram>svg{min-width:940px}
+ .matrix{background:none;border:none;box-shadow:none}
+ table,tbody{display:block}
+ thead{display:none}
+ tbody{display:grid;gap:.8rem;grid-template-columns:1fr 1fr;font-size:1rem}
+ tbody tr{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:.7rem;overflow:hidden;background:white;align-content:start}
+ tbody th{grid-column:span 2;display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:#e9eff5}
+ tbody .selected th{background:#dff5e9}
+ tbody small{margin:0}
+ tbody td{border-left:none;border-top:1px solid var(--line)}
+ tbody td:nth-child(odd){border-left:1px solid var(--line)}
+ tbody td:before{content:attr(data-label);font-size:.88em;font-weight:650;display:block;color:var(--accent, var(--ink));margin-bottom:.3em}
+ .subhead{grid-column:span 2}
+ .subhead th{flex-wrap:wrap}
+ .compact tbody tr th,.compact tbody tr td{padding:.7rem}
+ .rules,.notes{font-size:.96rem}
+}
+@media screen and (max-width:720px){
+ .frame{width:93%}
+ .tools,.brand{gap:.45rem}
+ header{flex-wrap:wrap;gap:.5rem;padding:.8rem 0 .25rem}
+ .tools button{padding:.47rem}
+ .brand span,.tools button span{display:none}
+ .legend{margin:0;font-size:.8rem}
+ .brand b{font-size:1rem}
+ .logo-box{width:1.9rem;height:1.9rem}
+ .brand .icon{font-size:1rem}
+ .head{align-items:start;flex-direction:column;gap:.5rem}
+ .head h1{font-size:1.68rem}
+ .head p{font-size:1rem}
+ .pains,tbody,.rules,.notes{display:grid;grid-template-columns:1fr;gap:.7rem}
+ .pain{min-height:125px;grid-template-columns:1fr 25%;gap:.55rem}
+ .pain h2{font-size:1.33rem;margin:.4rem 0}
+ .pain p{font-size:.98rem}
+ .diagram>svg{min-width:875px}
+ .diagram:after{content:"Scroll diagram →";font-size:.78rem;display:block;width:fit-content;position:sticky;left:14px;padding-bottom:.6rem;color:var(--muted)}
+ .rules>div,.notes>div{border:none}
+ .rules>b{max-width:none}
+ .cases>div{grid-template-columns:1fr 1fr;row-gap:.5em}
+ .cases>div:first-child b:first-child{display:none}
+ .cases strong{grid-column:span 2}
+ .subhead{grid-column:span 1}
+ .track{width:12vw}
+ section{padding-top:1.07rem}
+ .take{font-size:.98rem}
+ .take strong{display:block;margin-bottom:.2rem}
+}
+
+/* Short-form choices and implementation detail */
+.block{display:grid;gap:.55rem}
+.group-head,.choice-title,.choice h2,.note-key,.limit-title strong,.reason,.steps{display:flex;align-items:center;gap:.6rem}
+.group-head,.choice-title{justify-content:space-between}
+.group-head h3{font-size:1.03rem;letter-spacing:-.012em;margin:0}
+.note-key{font-size:.91rem;color:var(--muted)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.choice{padding:1rem 1.24rem}
+.choice-title h2{font-size:1.2rem;letter-spacing:-.023em;margin:0;gap:.36em}
+.choice-title span,.method small{font-size:.81rem;line-height:1.4;padding:.12em .68em;background:#e9eff5;color:#445c71;font-weight:650;border-radius:1rem;white-space:nowrap}
+.chosen .choice-title span,.method small{background:#d6f1e6;color:#006452}
+.choice.chosen{box-shadow:inset 4px 0 var(--green);border-color:#a4d3c6}
+.chosen h2,.method.chosen strong{color:#065d51}
+.choice h2 .icon{font-size:.95em}
+.choice p{font-size:.97rem;line-height:1.35;margin:.49rem 0 0;color:#344b5e}
+code{font:600 .98em Consolas,monospace}
+.source-group,.method,.limit,.exception{display:grid;align-items:center}
+.source-group{grid-template-columns:19% 1fr}
+.source-group+.source-group,.method+.method{border-top:1px solid var(--line)}
+.sources,.limit{overflow:hidden}
+.artifact,.method{padding:.84rem 1rem}
+.artifact{font-weight:660;align-self:stretch;background:#eaf0f6;display:flex;align-items:center}
+.method{grid-template-columns:31% 1fr;gap:.5rem;line-height:1.38;font-size:.96rem;color:#334e62}
+.method strong{color:var(--ink);font-weight:650}
+.method small{display:inline-block;margin:.16em 0 .16em .2em}
+.method.chosen{background:#f0faf6}
+.limit{grid-template-columns:30% 34% 36%;font-size:.94rem;line-height:1.35;padding:.92rem 0;color:#394e60}
+.limit>div{padding:0 1rem}
+.limit>div+div{border-left:1px solid var(--line)}
+.limit b,.exception b{display:block;color:var(--ink);margin-bottom:.2rem}
+.limit-title strong{font-size:.92rem;color:#a3440e;margin-bottom:.23rem;gap:.37em}
+.limit-title b{margin:0;max-width:29ch}
+.branchpic{width:100%;display:block;margin:.68rem auto 0}
+.s2 .choice{display:flex;flex-direction:column}
+.s2 .choice p{flex:1}
+.reason{background:#e0f1ec;border-radius:.69rem;padding:.85rem 1.18rem;color:#124d43;line-height:1.38;font-size:.985rem;gap:1.1rem}
+.reason b{white-space:nowrap}
+.exception{grid-template-columns:43% 1fr;padding:.85rem 1.18rem;gap:1rem;font-size:.94rem;line-height:1.35;color:#40576b}
+.steps{justify-content:space-between;color:#647b90;gap:.33em}
+.steps span{background:#eaf0f6;color:#263f54;font-size:.94em;font-weight:600;padding:.65em .78em;border-radius:.5em;text-align:center;flex:1}
+@media screen and (min-width:941px) and (min-aspect-ratio:15/10){
+ .choice{padding:.82rem 1.05rem}
+ .method{padding:.64rem .95rem}
+ .s1,.s2{gap:.88rem}
+ .branchpic{max-height:9.55rem}
+ .limit,.exception{padding-top:.72rem;padding-bottom:.72rem}
+}
+@media screen and (max-width:940px){
+ .group-head{flex-wrap:wrap}
+ .method{grid-template-columns:32% 1fr}
+ .exception{grid-template-columns:1fr}
+ .steps span{flex:auto}
+}
+@media screen and (max-width:720px){
+ .choices,.source-group,.method,.limit{grid-template-columns:1fr}
+ .limit,.reason{display:grid;gap:.8em}
+ .limit>div+div{border-left:0}
+ .choice,.method,.artifact{padding:.8rem 1rem}
+ .method{gap:.3em}
+ .note-key{font-size:.87rem}
+ .branchpic{margin-top:.4rem}
+ .steps span{font-size:.9em;flex:1;padding:.52em .36em}
+}
+
+.brief{overflow:hidden}
+.brief th,.brief td{text-wrap:initial;line-height:1.3}
+.brief thead th{padding:.54rem .86rem}
+.brief tbody th,.brief tbody td{padding:.72rem .86rem}
+.brief th small{margin-top:.34em}
+.brief th:first-child{width:auto}
+.s3 .trade,.s4 .trade{display:flex;flex-direction:column}
+.trade .pair{margin:.8rem 0 0;font-size:.94rem;display:grid;grid-template-columns:max-content 1fr;align-items:start;gap:.5rem .65rem;line-height:1.32;color:#324a5c;flex-grow:1;align-content:start}
+.pair b{font-size:.86em;background:#dff3ed;color:#006356;border-radius:.32em;padding:.14em .55em;text-align:center;font-weight:650}
+.pair b:nth-of-type(2){background:#ffeddd;color:#9c461b}
+.sketch{width:100%;display:block;margin-top:.73rem;padding-top:.3rem;border-top:1px solid #e0e8ea;max-height:9rem}
+.trade .steps{margin-top:.8rem}
+.trade.chosen .steps span{background:#e0f4ed;color:#075d51}
+.s4 .trade:not(.chosen) .steps span+svg+span{background:#fff0de;color:#934219}
+.trade .steps span{font-weight:650;font-size:.9rem;padding:.6em .18em}
+.bridge,.base-note{display:flex;gap:1.25rem;align-items:center;line-height:1.32;padding:.75rem 1rem;border-radius:.65rem;font-size:.95rem;color:#24435f;background:#e1ecf8}
+.bridge b,.base-note b{flex:none}
+.process,.summary{display:grid;align-items:center;gap:1.35rem}
+.process{padding:1.28rem;grid-template-columns:1fr auto 1fr auto 1fr;align-items:start}
+.process b,.process small{vertical-align:middle;display:inline-block}
+.process b{letter-spacing:-.01em;font-size:1.03rem}
+.process small{font:600 .91rem Consolas,monospace;border-radius:.32rem;background:#e2f2ee;color:#056855;padding:.24em .42em;margin-right:.5rem}
+.process p{font-size:.95rem;line-height:1.38;margin-top:.45rem;color:#395168}
+.process svg,.summary svg{align-self:center;font-size:1.24rem;color:#698499}
+.s5 .brief col:first-child{width:22%!important}
+.s5 .brief col:last-child{width:44%!important}
+.s5 .workflow-table tbody tr:last-child th{color:#9c461b}
+.summary{grid-template-columns:1fr 5% 1fr;padding:1.3rem}
+.summary>svg{justify-self:center;font-size:1.6rem}
+.summary .reports{display:grid;gap:.85rem}
+.reports>div{display:grid;grid-template-columns:25% 42% 33%;align-items:center;border-radius:.52rem;padding:1rem;background:#edf4fa;line-height:1.4;font-size:.95rem}
+.reports strong{font-weight:650;color:#594389;text-align:center;background:#eee9fb;border-radius:.4rem;padding:.27em}
+.combined{background:#e5f6ef;color:#1f4c48;padding:.9rem 1.1rem;border-radius:.6rem;font-size:.95rem}
+.combined b{display:block;font-size:1.04rem;color:#095f52;margin-bottom:.42em}
+.combined div{display:flex;align-items:center;justify-content:space-between;padding:.38em 0;border-top:1px solid #c2e4da}
+.combined div span{background:white;color:#095f52;border-radius:2em;min-width:5.5em;text-align:center;line-height:1.6;font-weight:650;font-size:.94em}
+.combined div:last-child{padding-bottom:0}
+.s7 .brief tbody td,.s7 .brief tbody th{padding:.95rem 1rem}
+.s7 .brief thead th{padding:.71rem 1rem}
+.s7 .brief{font-size:1.05rem}
+@media screen and (min-width:941px) and (max-aspect-ratio:16/10){
+ .s3,.s4{gap:.91rem;padding-top:1rem}
+}
+@media screen and (min-width:941px) and (min-aspect-ratio:15/10){
+ .s3,.s4{gap:.79rem}
+ .s3 .choice,.s4 .choice{padding:.73rem .98rem}
+ .s3 .brief tbody td,.s3 .brief tbody th,.s4 .brief tbody td,.s4 .brief tbody th{padding:.53rem .78rem}
+ .s3 .brief thead th,.s4 .brief thead th{padding:.45rem .78rem}
+ .s3 .pair,.s4 .pair{margin-top:.5rem;gap:.4rem .51rem}
+ .sketch{max-height:7.7rem;margin-top:.5rem}
+ .trade .steps{margin-top:.58rem}
+ .bridge{padding:.6rem .92rem}
+ .s7 .brief tbody td,.s7 .brief tbody th{padding:.69rem .8rem}
+}
+@media screen and (max-width:1180px){
+ .process{gap:.8rem}
+ .process small{font-size:.86rem}
+ .s3 .choice-title,.s4 .choice-title,.s6 .choice-title{gap:.4rem}
+ .trade .choice-title h2{font-size:1.09rem}
+ .s3 .take,.s4 .take,.s7 .take{font-size:.86rem}
+ .brief tbody th,.brief tbody td,.s7 .brief tbody td,.s7 .brief tbody th{padding:.57rem .78rem}
+ .s3,.s4{gap:.64rem}
+}
+@media screen and (max-width:940px){
+ .brief{background:none;box-shadow:none;border:none;border-radius:0}
+ .brief tbody{grid-template-columns:1fr}
+ .summary,.process{padding:.92rem;gap:.6rem}
+ .summary .reports>div{display:flex;flex-wrap:wrap;gap:.35em;justify-content:space-between;padding:.68em}
+ .process small{display:table;margin-bottom:.38em}
+ .trade .choice-title{flex-wrap:wrap}
+ .bridge,.base-note{display:grid;gap:.45rem}
+}
+@media screen and (max-width:720px){
+ .process,.summary{grid-template-columns:1fr}
+ .process small{display:inline-block;margin-bottom:0}
+ .process>svg,.summary>svg{transform:rotate(90deg);justify-self:center}
+ .summary .reports>div{padding:.8em}
+ .summary .reports{gap:.4em}
+ .sketch{min-height:65px}
+ .s3 .group-head,.s4 .group-head{align-items:flex-start;gap:.28rem}
+ .s4 .group-head h3{line-height:1.37}
+}
+
+:root{font-size:clamp(15px,1.14vw,17.5px);--gap:clamp(15px,1.4vw,23px)}
+.frame{width:min(93vw,1360px)}
+nav{position:sticky;top:0;z-index:7;background:var(--paper);box-shadow:0 5px 8px -8px #203a4f80}
+nav a{padding-top:.96em;padding-bottom:.92em}
+nav [aria-current]{background:#e2f1ec;border-radius:.5em .5em 0 0}
+main>section{scroll-margin-top:3.6rem;border-bottom:1px solid #ccd8e2;gap:var(--gap);padding:2.65rem 0 3rem}
+main .s0{padding-top:1.9rem}
+main .s3{gap:1.3rem}
+section .head h1{font-size:2rem}
+.pain{min-height:11.2rem;padding:1.55rem}
+.pain>svg{max-height:7.8rem}
+.pain p{max-width:35ch;font-size:1.02rem}
+.pain h2{margin:.45rem 0 .35rem;font-size:1.5rem}
+.group-head h3{font-size:1.14rem;letter-spacing:-.016em}
+.group-head{margin:.2rem 0}
+.choice,.s3 .choice{padding:1rem 1.18rem}
+.s3 .pair{margin-top:.77rem;gap:.56rem .65rem}
+.ownership,.after,.safetyline{display:flex;align-items:center;gap:1.1rem;line-height:1.42;font-size:.95rem;padding:.89rem 1.1rem;border-radius:.7rem;background:#e4eef8;color:#26465e}
+.ownership strong,.after b,.safetyline strong{flex:none}
+.ownership strong{font-size:1rem}
+.safetyline,.after{background:#e4f2ef;color:#174f47}
+.jumps{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}
+.jumps a{display:flex;align-items:center;gap:.48rem;background:white;border-radius:100px;border:1px solid var(--line);font-size:.91rem;padding:.39rem .93rem .39rem .44rem;font-weight:600}
+.jumps a span{font:600 .9rem/1.85rem Consolas,monospace;color:#006456;text-align:center;width:1.85rem;border-radius:50%;background:#e2f3eb}
+.jumps a:hover{border-color:var(--green);color:var(--green)}
+.keyline{font-size:.93rem;line-height:1.4;color:var(--muted);margin-top:-.36rem}
+.case{scroll-margin-top:4.15rem;overflow:hidden}
+.case-head,.case-head>div,.route-title,.method-name,.time-head{display:flex;align-items:center}
+.case-head{justify-content:space-between;gap:.66rem;border-bottom:1px solid #d6e2ea;padding:1rem 1.25rem;background:#eaf0f6}
+.case-head>div{gap:.9rem}
+.case-head small,.method-name span,.time-head span{font:600 1.02rem/1.3 Consolas,monospace;color:#106355}
+.case-head h2,.method-name h2,.story h2,.question h2{font-size:1.24rem;letter-spacing:-.023em;line-height:1.25}
+.case-head>span{font-size:.85rem;font-weight:600;color:#3b5465}
+.routes{display:grid;grid-template-columns:1fr 1fr}
+.route{padding:1.07rem 1.28rem 1.15rem;min-width:0}
+.route+.route{border-left:1px solid var(--line)}
+.route-title{gap:.65rem}
+.route-title small,.input-card small{background:#ecf1f6;border-radius:.36em;font-weight:650;color:var(--muted);padding:.23em .65em}
+.route+.route small{background:#def3ea;color:#086454}
+.scene{width:100%;display:block;margin:.54rem 0 .72rem}
+.route ol{font-size:.94rem;color:#334c5e;line-height:1.42;margin:0;padding-left:1.35rem}
+.route li{padding-left:.25em}
+.route li+li{margin-top:.37rem}
+.route li::marker{color:var(--green);font-weight:650}
+.result,.takeaway{font-size:.92rem;color:#2c4456;border-top:1px solid var(--line);padding:.78rem 1.24rem;line-height:1.4;background:#f8fbfd}
+.result{display:flex;gap:.8rem}
+.result strong{color:var(--green)}
+.method-card,.input-card,.question{padding:1.2rem 1.26rem;min-width:0}
+.method-name,.time-head{gap:.63rem}
+.method-name span,.time-head span{display:inline-grid;place-items:center;border-radius:.4rem;color:#255d90;background:#e2efff;width:1.85rem;height:1.85rem;flex:none}
+.method-card .steps{margin:1rem 0 .95rem}
+.method-card .steps span{flex:1;padding:.82em .36em;font-size:.91rem;font-weight:650;color:#2b537c;background:#ebf3fb}
+.method-card dl,.input-card dl{display:grid;grid-template-columns:6.1em 1fr;margin:0;gap:.76rem .85rem;font-size:.95rem;line-height:1.39}
+dt{font-weight:650;color:var(--ink)}
+dd{margin:0;color:#354c61}
+.method-card dt:first-child{color:#056655}
+.method-card dt:nth-of-type(2){color:#9f441a}
+.story{padding:1.32rem 1.35rem 0}
+.story>p,.question>p{font-size:.98rem;line-height:1.45;color:var(--muted);margin:.47rem 0}
+.git-options{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin-top:.95rem}
+.git-option{padding:1rem 1.25rem 1rem 0;min-width:0;display:flex;flex-direction:column}
+.git-option+.git-option{border-left:1px solid var(--line);padding-right:0;padding-left:1.25rem}
+.git-option .time-head{margin-bottom:auto;line-height:1.35}
+.git-option .scene{margin:1rem auto .65rem;max-width:38rem}
+.git-option p{color:#334c5e;font-size:.95rem;line-height:1.42}
+.time-head b{font-size:1.03rem}
+.takeaway{margin:0 -1.35rem;border-radius:0 0 .76rem .76rem}
+.brief table{font-size:.96rem;line-height:1.4}
+main .brief table td,main .brief table th{padding:.8rem .97rem}
+main .brief table thead th{padding:.63rem .97rem}
+.scope,.diff-review{overflow:hidden;line-height:1.43}
+.scope-config,.diff-review>div{padding:1rem 1.2rem;color:#304b60}
+.scope-config code,.diff-review b{color:var(--ink)}
+.scope table{font-size:.97rem;line-height:1.38}
+.scope th,.scope td{border-left:none;padding:.8rem 1.2rem}
+.scope thead th{padding-top:.58rem;padding-bottom:.58rem}
+.scope tbody tr{--mark:#50667a;--tint:#eff3f7}
+.scope tr.source{--mark:#1b5699;--tint:#e9f2ff}
+.scope tr.deps{--mark:#036555;--tint:#dff5ed}
+.scope tr.rest{--mark:#5a4483;--tint:#f2edfc}
+.scope tbody th,.scope td{position:relative;padding-left:3.6rem}
+.scope th .group-id,.scope td .arrow{position:absolute;top:50%;transform:translateY(-50%);left:1.2rem}
+.scope .group-id{font:600 .95em/1.75rem Consolas,monospace;width:1.75rem;text-align:center;border-radius:.38rem;background:var(--tint);color:var(--mark)}
+.scope td .arrow{left:.12rem;width:1.45rem;color:#7b93a6}
+.scope td,.scope thead th+th{padding-left:2.45rem}
+.scope td b{color:var(--mark);font-weight:650}
+.scope .omit td b{font-weight:500}
+.scope .java-folders,.scope .java-files{display:block;color:#455f74;font-size:.91em;line-height:1.4;margin-top:.3rem;font-weight:450}
+.scope .java-folders b{display:inline-block;background:var(--tint);color:var(--green);margin-right:.3em;padding:.05em .42em;border-radius:.28rem}
+.diff-review>div{display:grid;grid-template-columns:minmax(14.5rem,23%) 1fr;gap:1.35rem;align-items:baseline}
+.diff-review>div+div{border-top:1px solid var(--line)}
+.diff-review small{display:inline-block;margin-left:.45em;padding:.15em .58em;font-size:.8em;font-weight:650;border-radius:.35em;background:#e1f3ee;color:#066456}
+.diff-review>div:nth-child(2) small{color:#8c420e;background:#fff0df}
+.diff-review .tag-rule{background:#f8fbfd;font-size:.95rem}
+.s7 .plus-check{display:block}
+.s7 .take{align-items:start}
+footer{display:flex;font-size:.89rem;color:var(--muted);padding:1.05rem .08rem 2rem;margin:0;border:0}
+footer a{font-weight:650;color:var(--green)}
+@media screen and (max-width:1180px){
+ .frame{width:94vw}
+ nav a{font-size:.81rem}
+ .route{padding:.9rem .96rem}
+ .method-card,.input-card{padding:1.1rem}
+ .method-name h2{font-size:1.1rem}
+ .method-card dl,.input-card dl{gap:.72rem}
+ .input-card dl{grid-template-columns:6em 1fr}
+ .process b{font-size:.95rem}
+ .route ol{font-size:.92rem}
+}
+@media screen and (max-width:980px){
+ nav{justify-content:flex-start}
+ nav a{font-size:.94rem}
+ .method-card dl{grid-template-columns:5.5em 1fr}
+ .route-title{flex-wrap:wrap}
+ .case-head{flex-wrap:wrap}
+ .process small{display:table;margin-bottom:.4em}
+}
+@media screen and (max-width:940px){
+ main .brief table tbody{gap:.65rem}
+ main .brief table th[scope="row"]{grid-column:span 2}
+ .workflow-table code{overflow-wrap:anywhere}
+ .s4 .group-head{flex-wrap:wrap}
+}
+@media screen and (max-width:820px){
+ .routes,.s4 .choices{grid-template-columns:1fr}
+ .route+.route{border-left:0;border-top:1px solid var(--line)}
+ .scene{max-width:570px;margin:.7rem auto}
+ .case-head{padding:.84rem 1rem}
+ .case-head h2{font-size:1.16rem}
+ .route-title{font-size:1rem}
+ .ownership,.after,.safetyline{align-items:flex-start;gap:.44em;flex-direction:column}
+ .git-options{grid-template-columns:1fr}
+ .git-option{padding-right:0}
+ .git-option+.git-option{border-top:1px solid var(--line);border-left:0;padding-left:0}
+ .diff-review>div{grid-template-columns:1fr;gap:.32rem}
+ .story{padding:1rem 1rem 0}
+ .takeaway{margin:0 -1rem}
+}
+@media screen and (max-width:720px){
+ :root{font-size:14px;--gap:.93rem}
+ section .head h1{font-size:1.63rem}
+ main>section,.s3,.s4,.s0{padding:1.75rem 0}
+ .pains .pain{padding:1rem;min-height:112px}
+ .jumps{gap:.4rem}
+ .jumps a{font-size:.86rem;padding-right:.65rem}
+ .case-head>div{gap:.6rem}
+ .result{display:block}
+ .result strong{display:block;margin-bottom:.28em}
+ .method-name h2{font-size:1.12rem}
+ .process small{display:inline-block}
+ .route{padding:.9rem}
+ .route ol{font-size:.97rem}
+ .take{line-height:1.45}
+}
+@page{size:A4 portrait;margin:14mm 13mm}
+@media print{
+ *{print-color-adjust:exact}
+ :root{font-size:12.5px;background:white}
+ header{padding:0 0 10pt;border-bottom:1px solid var(--line)}
+ header button,nav,footer,.jumps{display:none}
+ .frame{width:100%}
+ main>section{display:block;padding:1.6rem 0}
+ main>section>*+*{margin-top:1rem}
+ main .head{margin-bottom:1.15rem}
+ .head,h2,h3,.group-head,.time-head{break-after:avoid}
+ .block{display:block}
+ .group-head{padding-bottom:.5rem}
+ .pane,.routes,.choices,.ownership,.after,.safetyline,.take,.reason,.head,.bridge,.formula,.timeline,.steps,.keyline,.s6,.s7{break-inside:avoid}
+ .pane{box-shadow:none}
+ .pain{min-height:9rem}
+ .s2 .branchpic{max-height:8rem}
+ .route{padding:.78rem}
+ .route ol{font-size:.91rem}
+ .case-head{padding:.82rem .89rem}
+ .case-head h2{font-size:1.12rem}
+ .route-title{gap:.44rem;font-size:.92rem}
+ .case{overflow:visible}
+ .scene{margin:.4rem 0 .55rem}
+ .method-card,.input-card{padding:.86rem}
+ .method-card .steps span{padding:.57rem .12rem}
+ .method-card dl,.input-card dl{grid-template-columns:5.6em 1fr}
+ .brief table,.s4 table{font-size:.91rem}
+ .brief th,.brief td{overflow-wrap:anywhere}
+ .s5 table code{font-size:.82em!important}
+ .process{gap:.62rem;padding:.9rem}
+ .process small{display:table;margin-bottom:.35rem}
+ .formula{gap:.4em}
+ .formula span{padding:.37rem .49rem}
+ .s4,.s5{break-before:page}
+ .s4 .story+.safetyline,.s4 .story{margin-top:1rem}
+ .event strong{font-size:.92rem}
+ .event p{font-size:.92rem}
+ .event small{font-size:.78rem}
+ .s7 .brief tbody tr td,.s7 .brief tbody tr th{padding:.7rem}
+ .s4 .brief table tbody tr td,.s4 .brief table tbody tr th{padding:.58rem}
+}
+@media print{
+ main .s4{padding:0;font-size:11.5px}
+ main .s4>*+*{margin-top:9px}
+ main .s4 .head{margin-bottom:0}
+ .s4 .head p{font-size:12px}
+ .s4 .method-card{padding:.65rem .76rem}
+ .s4 .method-name h2{font-size:1.02rem}
+ .s4 .method-card dl{gap:.4rem .55rem;font-size:11.1px}
+ .s4 .method-card .steps{margin:.5rem 0}
+ .s4 .after,.s4 .safetyline,.s4 .takeaway{padding:.53rem .86rem;font-size:11.1px}
+ .s4 .story{padding:1rem 1rem 0}
+ .s4 .takeaway{margin:0 -1rem}
+ .s4 .story p{font-size:11px}
+ .s4 .git-options{margin-top:.6rem}
+ .s4 .git-option{padding:.76rem .72rem .72rem 0}
+ .s4 .git-option+.git-option{padding-right:0;padding-left:.72rem}
+ .s4 .time-head b{font-size:.96rem}
+ .s4 .git-option .scene{margin:.65rem auto}
+ .s4 .brief table th,.s4 .brief table td{font-size:11px;line-height:1.25}
+ .s4 .brief table tbody tr td,.s4 .brief table tbody tr th,.s4 .brief table thead th{padding:.34rem .58rem}
+ .s4 .group-head h3{font-size:1.05rem}
+ .s4 .take{font-size:.85rem}
+}
+.s3 .trade .pair{align-content:start}
+.s3 .route li .ai{vertical-align:text-bottom;margin-inline-end:.18em}
+.s3 .scene.git{margin:.65rem auto;max-width:38rem}
+.s2 .choice p {text-wrap:pretty}
+.s3 .after{line-height:1.46}
+@media print{
+ .s3 .scene.git{max-height:14.3rem}
+ .s3 .case-head{padding:.68rem .85rem}
+ .s3 .route{padding:.75rem}
+ .s3 .route li+li{margin-top:.22rem}
+}
+
+@media screen and (max-width:940px){
+ .scope table{display:table}
+ .scope thead{display:table-header-group}
+ .scope tbody{display:table-row-group;font-size:.95rem}
+ .scope tbody tr{display:table-row;border-width:1px 0 0;border-radius:0}
+ .scope tbody th,.scope tbody td{display:table-cell;background:none;border:0;padding-right:.7rem}
+ .scope tbody td:before{display:none}
+ .scope th .group-id{left:.74rem}
+ .scope tbody th{padding-left:3rem}
+ .scope td,.scope thead th+th{padding-left:1.96rem}
+ .s7 .brief th[scope="row"]{justify-content:space-between}
+ .s7 .brief th small{flex:none}
+}
+@media screen and (max-width:700px){
+ .scope table,.scope tbody{display:block}
+ .scope thead,.scope td:nth-child(2) .arrow{display:none}
+ .scope tbody tr{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:.35rem .75rem;padding:.85rem 1rem}
+ .scope tbody th{display:block;grid-column:1/3;padding:.16rem 0 .16rem 2.35rem}
+ .scope th .group-id{left:0}
+ .scope tbody td{display:block;padding:0;align-self:center}
+ .scope tbody td:last-child{padding-left:1.9rem;text-align:left;max-width:10.5rem}
+ .scope-config,.diff-review>div{padding:.9rem 1rem}
+}
+@media print{
+ main .s5,main .s6,main .s7{padding:.86rem 0}
+ main .s5{padding-top:0}
+ main .s5 .head,main .s6 .head,main .s7 .head{margin-bottom:0}
+ main .s5>*+*,main .s6>*+*,main .s7>*+*{margin-top:.68rem}
+ .s5 .head h1,.s6 .head h1,.s7 .head h1{font-size:1.72rem}
+ .s5 .head p,.s6 .head p,.s7 .head p{font-size:1rem}
+ .scope table,.scope-config,.diff-review>div,.diff-review .tag-rule,.s7 .after{font-size:.91rem}
+ .scope th,.scope td,.scope-config,.diff-review>div,.s7 .after{padding-top:.58rem;padding-bottom:.58rem}
+ .scope .group-id{line-height:1.52rem;width:1.52rem}
+ .diff-review>div{grid-template-columns:12.3rem 1fr;gap:.9rem}
+ main .s7 .brief table th,main .s7 .brief table td{padding:.55rem .7rem;font-size:.91rem}
+}
+
+/* Decision lists and codecut comparison */
+.points{margin:0;padding:0 0 0 1.13em;line-height:1.36}
+.points li+li{margin-top:.26em}
+.points li::marker{color:#5b748b}
+.pair>div:first-of-type li::marker,.method-card dd:first-of-type li::marker,.brief td:nth-child(2) li::marker,.method .points li:first-child::marker,.reason li::marker{color:#007c68}
+.pair>div:nth-of-type(2) li::marker,.method-card dd:nth-of-type(2) li::marker,.brief td:nth-child(3) li::marker,.method .points li:nth-child(n+2)::marker{color:#ac581c}
+.lookup p{margin-bottom:.3em}
+.method-card .steps{display:grid;grid-template-columns:1.35fr auto 1.22fr auto .78fr;align-items:stretch}
+.method-card .steps svg{align-self:center}
+.method-card .steps span{display:grid;place-content:center;line-height:1.26}
+.method-card dl{grid-template-columns:3.2rem 1fr;gap:1rem .68rem}
+.s4 .method-card{display:flex;flex-direction:column}
+.s4 .method-card .method-name{flex:0 0 auto}
+.s4 .method-card dl{align-content:start}
+.chg-title{display:flex;align-items:baseline;justify-content:space-between;gap:.45em;flex-wrap:wrap;margin:1.1rem 0 .9rem;padding-top:.88rem;border-top:1px solid var(--line)}
+.chg-title h3{margin:0;font-size:1.06rem;letter-spacing:-.015em}
+.chg-diff small{border-radius:.35rem;color:#874211;background:#fff0de;font-weight:650;padding:.15em .55em}
+.chg-list{list-style:none;margin:0;padding:0;counter-reset:chg-step;line-height:1.4;font-size:.94rem}
+.chg-list li{counter-increment:chg-step;position:relative;display:grid;grid-template-columns:10.25em minmax(0,1fr);gap:.65em;padding:0 0 .94em 2.15em;align-items:baseline;--role-color:#20598d;--role-bg:#e8f1fb}
+.chg-list li:last-child{padding-bottom:0}
+.chg-list .developer{--role-color:#006653;--role-bg:#def3ec}
+.chg-list li::before{content:counter(chg-step);position:absolute;top:0;left:0;display:grid;place-items:center;width:1.52em;height:1.52em;border-radius:50%;background:var(--role-bg);color:var(--role-color);font:650 1em/1 Consolas,monospace}
+.chg-list li:not(:last-child)::after{content:"";background:#d9e5ec;position:absolute;left:.76em;top:1.52em;bottom:0;width:1.5px}
+.chg-role{color:var(--role-color);font-size:.94em;font-weight:650}
+.chg-task{color:#2e475e;min-width:0}
+.chg-note{display:block;margin-top:.27em;color:#72521f;font-size:.95em}
+.refresh-diff{display:block;margin-top:.47em;color:#425e74;font-size:.95em}
+.chg-diff{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em .62em;margin-top:.38em;padding:.33em .52em;background:#f1f5fa;border-radius:.42em;font-size:.94em}
+.chg-diff b{color:#1d4668}
+.chg-diff small{font-size:.85em}
+@media screen and (min-width:821px), print{
+ .s4>.choices{grid-template-rows:repeat(9,auto);row-gap:0}
+ .s4 .method-card{display:grid;grid-template-rows:subgrid;grid-row:1/10}
+ .chg-list{display:grid;grid-template-rows:subgrid;grid-row:5/10}
+}
+@media screen and (min-width:821px) and (max-width:1150px), screen and (max-width:590px){
+ .chg-list li{grid-template-columns:1fr;gap:.22em}
+ .chg-role{font-size:.95em}
+}
+.s4 article[id]{scroll-margin-top:4.25rem}
+.scenario-title{display:flex;align-items:baseline;gap:.8rem}
+.scenario-title small{color:#076859;font:600 1rem/1.3 Consolas,monospace;flex:none}
+.cut-example{border-top:1px solid var(--line);margin-top:1rem;padding:1rem 0 .07rem}
+.cut-example p{font-size:.945rem;color:#385065;line-height:1.42;margin-top:1.05rem}
+.cut-example:last-child{padding-bottom:1.2rem}
+.cut-example .time-head{line-height:1.35}
+.commit-history{--rail:#255db0;display:grid;grid-template-columns:3.55rem minmax(0,1fr);grid-template-rows:auto 2.45rem auto;align-items:center;margin:1rem 0 0}
+.commit-history code{grid-row:2;grid-column:1;color:var(--rail)}
+.commit-history ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(var(--commits),minmax(0,1fr));grid-template-rows:subgrid;grid-column:2;grid-row:1/4;align-self:stretch}
+.commit-history li{display:grid;grid-row:1/4;grid-template-rows:subgrid;min-width:0;text-align:center;position:relative}
+.commit-history li i{grid-row:2;display:grid;align-items:center;position:relative}
+.commit-history li i:before{content:"";background:var(--rail);height:2.5px;width:calc(100% + .5px)}
+.commit-history li i:after{content:"";background:white;border-radius:50%;border:3px solid var(--rail);width:.66rem;height:.66rem;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.commit-history li.ship i:after,.commit-history li.fail i:after{background:var(--rail);box-shadow:0 0 0 2px white,0 0 0 3px var(--rail);border-width:1px}
+.commit-history li.fail i:after{--rail:#b04a17}
+.commit-history .rail-end{display:none}
+.commit-history li:last-child .rail-end{display:block;position:absolute;right:-2px;top:50%;transform:translateY(-50%);border:7px solid transparent;border-left:13px solid var(--rail);border-right:0}
+.commit-title{font-size:.98rem;font-weight:600;line-height:1.3;padding:0 .32rem;grid-row:3;align-self:start}
+.release-ref{grid-row:1;align-self:end;justify-self:center;max-width:96%;display:block;position:relative;background:#ddf5eb;border-radius:.42rem;font-size:.94rem;font-weight:650;color:#036455;line-height:1.3;padding:.35em .84em}
+.fail .release-ref{background:#ffecdc;color:#9e4013}
+.cut .release-ref{color:#21578a;background:#e6f1ff}
+.elapsed .commit-title{font-weight:500;color:var(--muted);font-size:.91rem}
+.extra-commits{position:absolute;inset:0}
+.commit-history .elapsed i:after,.extra-commits:before,.extra-commits:after{content:"";position:absolute;top:50%;transform:translate(-50%,-50%);height:.49rem;width:.49rem;background:white;border:2px solid #406aa1;border-radius:50%}
+.extra-commits:before{left:18%}
+.extra-commits:after{left:82%}
+.s4 .git-option .time-head{margin:0 0 .6rem}
+.s4 .method-name span,.s4 .time-head span{width:auto;height:auto;white-space:nowrap;font:650 .89rem/1.4 "Segoe UI",Arial,sans-serif;padding:.28em .65em}
+.s4 .git-option .steps{margin-top:auto;padding-top:.8rem}
+.s4 .git-option .steps span{display:grid;place-items:center;align-self:stretch;font-size:.91em;padding:.6em .3em;line-height:1.3}
+.s4 .git-option .steps span:last-child{color:#075d51;background:#def3ec}
+.s4 .git-option .steps svg{flex:none}
+.s4 .git-option .scene.git{margin:auto auto 0;padding:.6rem 0}
+#example1 .git-option .scene.git{margin-top:0;padding:.24rem 0 .8rem}
+.s4 .git-option .exception-reason,.s4 .git-option .check-range{padding:.65rem .86rem;border-radius:.5rem;background:#fff1e6;font-size:.94rem;color:#633318}
+.s4 .git-option .check-range{background:#e3f5ef;color:#174d43}
+.s4 .git-option p b{display:block;margin:0 0 .18em}
+.s4 .git-option.shared{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5rem;padding:1rem 0;align-items:center;border-top:1px solid var(--line)}
+.s4 .git-option.shared .scene.git{margin:0 auto;padding:0}
+.s4 .git-option.shared .check-range{margin-top:1.05rem;background:#eaf2fb;color:#1b4568}
+@media screen and (max-width:820px){
+ .s4 .git-option.shared{grid-template-columns:1fr;gap:.78rem}
+ .s4 .shared-copy{display:contents}
+ .s4 .shared-copy .time-head{margin:0}
+ .s4 .git-option.shared .check-range{grid-row:4;margin-top:0}
+}
+.release-ref:after{content:"";position:absolute;bottom:-.34rem;left:50%;transform:translateX(-50%) rotate(45deg);width:.75rem;height:.75rem;background:inherit}
+.brief .rule-detail{display:block;font-weight:400;color:#476174;font-size:.94em;margin-top:.35em}
+.diff-review .release-comparison p+p{margin-top:.35em}
+.diff-review .release-comparison b{color:#175889}
+.gradle-policy{overflow:hidden}
+.gradle-policy>p{background:#e9f1f8;color:#2a465d;font-size:.96rem;line-height:1.4;padding:.8rem 1.1rem}
+.gradle-policy>div{display:grid;grid-template-columns:minmax(14rem,27%) 1fr;gap:.8rem;font-size:.97rem;line-height:1.4;padding:.85rem 1.1rem;align-items:baseline;border-top:1px solid var(--line)}
+.gradle-policy>div span,.gradle-policy ul{color:#304b60}
+@media screen and (max-width:940px){
+ .s4 .brief tbody th{display:block}
+ .commit-title,.release-ref{font-size:.94rem}
+ .gradle-policy>div{grid-template-columns:minmax(11.5rem,28%) 1fr}
+}
+@media screen and (max-width:720px){
+ .s4 .method-card dl{grid-template-columns:2.6rem 1fr}
+ .gradle-policy>div{grid-template-columns:1fr;gap:.35rem}
+ .commit-history{display:block;margin:.85rem 0 .35rem}
+ .commit-history code{margin:0 0 .32rem;display:block}
+ .commit-history ol{display:block}
+ .commit-history li{display:grid;grid-template-columns:2.5rem minmax(0,1fr) minmax(0,41%);align-items:center;grid-template-rows:auto;text-align:left;min-height:3.85rem}
+ .commit-history li i{grid-column:1;grid-row:1;align-self:stretch;justify-items:center}
+ .commit-history li i:before{height:calc(100% + 1px);width:2.5px}
+ .commit-history li:last-child .rail-end{right:auto;left:50%;top:auto;bottom:-.17rem;transform:translateX(-50%);border:5px solid transparent;border-top:9px solid var(--rail);border-bottom:0}
+ .commit-title{grid-column:2;grid-row:1;align-self:center;padding:.5rem .48rem .5rem .27rem}
+ .release-ref{grid-column:3;grid-row:1;align-self:center;justify-self:end;text-align:center;padding:.35em .58em}
+ .release-ref:after{display:none}
+ .cut-example .time-head b{font-size:1rem}
+ .commit-history .no-ref{display:none}
+ .commit-history .elapsed{min-height:5.2rem}
+ .commit-history .elapsed .commit-title{grid-column:2/4}
+ .extra-commits:before,.extra-commits:after{left:50%}
+ .extra-commits:before{top:18%}
+ .extra-commits:after{top:82%}
+}
+@media screen and (max-width:420px){
+ .s4 .git-option .steps{font-size:.93rem;gap:.15rem}
+ .s4 .git-option .steps svg{width:.95rem}
+ .s4 .git-option .steps span{padding:.55em .12em}
+}
+@media print{
+ main .s5,main .s6,main .s7{padding-bottom:.64rem}
+ main .s6,main .s7{padding-top:.64rem}
+ main .s6 .diff-review>div{padding:.45rem .76rem}
+ .s4 .chg-title{margin:.6rem 0 .5rem;padding-top:.5rem}
+ .s4 .chg-title h3{font-size:1rem}
+ .s4 .chg-list{font-size:.88rem;line-height:1.28}
+ .s4 .chg-list li{grid-template-columns:1fr;gap:.12em;align-content:start;padding-bottom:.55em}
+ .s4 .chg-list li:last-child{padding-bottom:0}
+ .s4 .chg-diff{margin-top:.17em;padding:.18em .38em}
+ .s4 #example2{break-before:page;margin-top:0}
+ .s4 .git-option .check-range,.s4 .git-option .exception-reason{font-size:.87rem;line-height:1.29;padding:.52rem .65rem}
+ .s4 .git-option .scene.git{padding:.28rem 0}
+ .s4 .method-name span,.s4 .time-head span{font-size:.81rem}
+ .s4 .git-option .time-head{margin-bottom:.4rem}
+ .s4 .git-option p{line-height:1.3}
+ .s4 .git-option.shared{padding:.46rem 0;gap:1.4rem}
+ .s4 .git-option.shared .check-range{margin-top:.56rem}
+ .s4 .git-option.shared .scene.git{max-height:11rem}
+ .points li+li{margin-top:.14em}
+ .points{line-height:1.29}
+ .method-card dl{grid-template-columns:3em 1fr}
+ .s4 .cut-example{padding:.7rem 0 .1rem;margin-top:.66rem;break-inside:avoid}
+ .s4 .cut-example p{margin-top:.66rem}
+ .s4 .cut-example:last-child{padding-bottom:.74rem}
+ .s4 .commit-history{grid-template-rows:auto 2.05rem auto;margin-top:.64rem}
+ .s4 .release-ref,.s4 .commit-title{font-size:.88rem}
+ .s4 #example2,.s4 #example3{padding-top:.65rem}
+ .s4 #example2 .cut-example{margin-top:.36rem;padding:.38rem 0 .05rem}
+ .s4 #example2 .cut-example:last-child{padding-bottom:.54rem}
+ .s4 #example2 .commit-history{margin-top:.3rem;grid-template-rows:auto 1.78rem auto}
+ .s4 #example2 .commit-history .release-ref{padding:.19em .36em}
+ .s4 #example2 .cut-example p{margin-top:.33rem}
+ .s4 #example3 .git-options{margin-top:.4rem}
+ .s4 #example3 .cve-options .git-option{padding-top:.45rem;padding-bottom:.45rem}
+ .s4 #example3 .git-option.shared .scene.git{max-height:10rem}
+ .s4 .group-head{padding-bottom:.18rem}
+ .s4 .brief table tbody tr td,.s4 .brief table tbody tr th,.s4 .brief table thead th{padding:.25rem .53rem}
+ main .s4 #example3~*{margin-top:.55rem}
+ .s4 .method-card .steps span{padding:.5em .3em}
+ .gradle-policy>p,.gradle-policy>div{font-size:.9rem;padding:.53rem .8rem}
+ .gradle-policy>div{grid-template-columns:13rem 1fr}
+ .s3 .pair,.reason,.method{font-size:.91rem}
+}
+
+.top-nav{position:sticky;top:0;z-index:7;display:flex;gap:.85rem;align-items:center;background:var(--paper);border-bottom:1px solid #cfdbe5;box-shadow:0 5px 8px -8px #203a4f80}
+.top-nav nav{position:static;box-shadow:none;flex:1;min-width:0;border:none}
+#edit{flex:none;color:#005e50;border-color:#a9cdc4;background:#fff;padding:.4rem .72rem}
+#edit:hover,#edit[aria-pressed="true"],#apply-label{color:white;background:var(--green);border-color:var(--green)}
+#editbar{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:10;width:max-content;max-width:96vw;display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.58rem .78rem;background:#142d41;color:#fff;border-radius:.85rem;box-shadow:0 6px 35px #0a223a38}
+#editbar[hidden],#editbar button[hidden]{display:none}
+#editbar button{background:#203f56;border-color:#567388;white-space:nowrap;padding:.43rem .7rem}
+#editbar button:disabled{opacity:.57;cursor:default}
+#editbar button:enabled:hover{background:#395770}
+#editbar #save-html{background:#abf1d9;color:#083e34;border-color:transparent}
+#editbar #save-html:enabled:hover{background:#cff9eb}
+#edit-status{font-size:.87rem;margin:0 .55rem 0 .24rem;line-height:1.32;max-width:34rem;overflow-wrap:anywhere}
+#edit-label{border:1px solid #ccdce4;padding:1.2rem 1.4rem;border-radius:1rem;box-shadow:0 18px 50px #0d2e4560;width:min(26rem,91vw);color:var(--ink)}
+#edit-label::backdrop{background:#16354959}
+#edit-label label{font-weight:680;font-size:1.15rem}
+#edit-label input{font:inherit;display:block;margin:1.1rem 0;padding:.7rem .65rem;width:100%;border:1px solid #a6bac8;border-radius:.45rem}
+#edit-label form>div{display:flex;gap:.6rem;justify-content:end}
+@media screen {
+ body.has-bar{padding-bottom:5.8rem}
+ body.editing [contenteditable]{outline:1px dashed transparent;outline-offset:2px;border-radius:3px;cursor:text;scroll-margin:6rem 0;overflow-wrap:anywhere;caret-color:#005649}
+ body.editing [contenteditable]:hover,body.editing [contenteditable]:focus{outline-color:#609b90;background:#e4f9f3}
+ body.editing [contenteditable]:focus{outline:2px solid #087967}
+ body.editing [contenteditable]:empty::after{content:"Edit text";opacity:.5;font-size:.85em}
+ body.editing main svg text{cursor:text}
+ body.editing main svg text:hover,body.editing main svg text:focus-visible{text-decoration:underline;fill:#00715e}
+ body.editing .commit-history [contenteditable]{white-space:normal}
+ body.editing .frame nav a{scroll-margin-top:1rem}
+}
+@media screen and (max-width:1180px){
+ .top-nav{gap:.4rem}
+ .top-nav nav a{padding-right:.31rem;padding-left:.31rem}
+}
+@media screen and (max-width:720px){
+ #edit{padding:.35rem .52rem}
+ #editbar{flex-wrap:wrap;bottom:.45rem;padding:.48rem .68rem}
+ #editbar #edit-status{flex-basis:100%;text-align:center;font-size:.85rem;margin:0}
+ body.has-bar{padding-bottom:8rem}
+ #edit-label input{font-size:16px}
+}
+@media screen and (max-width:460px){
+ #editbar{gap:.34rem;padding:.52rem .4rem}
+ #editbar button{font-size:.84rem;padding:.4rem .53rem}
+ #editbar button svg{display:none}
+}
+@media print{
+ .top-nav,#editbar,#edit-label{display:none!important}
+ [contenteditable]{outline:none!important}
+}
+</style>
+</head>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="arr8ca2b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#8ca2b2"/></marker><marker id="arr162e43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#162e43"/></marker><marker id="arr245eb3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#245eb3"/></marker><marker id="arr006e60" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#006e60"/></marker><marker id="arr6d4aa6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#6d4aa6"/></marker><marker id="arrae4b18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#ae4b18"/></marker><marker id="arr52687a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#52687a"/></marker></defs></svg>
+<div class="frame">
+<header><div class="brand"><div class="logo-box"><svg class="icon logo" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14m12-14v3c0 5-12 2-12 8"/><circle cx="6" cy="5" r="2.3"/><circle cx="6" cy="19" r="2.3"/><circle cx="18" cy="5" r="2.3"/></svg></div><b>Monorepo Releases</b><span title="Architecture Decision Record">ADR 01</span></div>
+<div class="tools"><span class="legend"><svg class="icon ai" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M10 3Q11.2 11 19.5 12.5Q11.2 14 10 22Q8.8 14 .5 12.5Q8.8 11 10 3ZM19 0Q19.6 4.5 24 5Q19.6 5.6 19 10Q18.4 5.6 14 5Q18.4 4.5 19 0Z"/></svg> AI can help</span><button id="print" title="Print the ADR" aria-label="Print the ADR"><svg class="icon print" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v8h-3M6 14h12v7H6zM17 11h1"/></svg><span>Print</span></button><button id="full" title="Toggle full screen" aria-label="Toggle full screen"><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></header>
+<div class="top-nav"><nav aria-label="Sections"><a href="#s0" title="Pain Points"><span>00</span>Pain points</a><a href="#s1" title="Code Impact Analysis"><span>01</span>Code impact</a><a href="#s2" title="Development Strategy"><span>02</span>Development</a><a href="#s3" title="Do We Need a Release Branch?"><span>03</span>Release branch</a><a href="#s4" title="Build and Release Strategy"><span>04</span>Build & merge</a><a href="#s5" title="Module Diff Detection"><span>05</span>Module diff</a><a href="#s6" title="Release-Level Code Diff"><span>06</span>Release diff</a><a href="#s7" title="Java Dependency Management"><span>07</span>Java & Gradle</a></nav><button id="edit" aria-pressed="false"><svg class="icon pencil" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 5.5 3 3M4 20l4-1L20 7a2.1 2.1 0 0 0-3-3L5 16z"/></svg><span>Edit</span></button></div>
+<main><section class="s0" id="s0" aria-label="Pain Points"><div class="head"><div><h1><span>00</span>Pain Points</h1></div></div><div class="pains"><div class="pain pane p1"><div><span class="key p1">P1</span><h2>Module releases</h2><p>Modules ship at different times. Each needs its own code diff.</p></div><svg aria-hidden="true" viewBox="0 0 220 130"><path d="M15 23H203" stroke="#245eb3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17" cy="23" r="5" fill="#245eb3" stroke="#245eb3" stroke-width="1"/><rect x="87" y="10" width="26" height="26" rx="7" fill="white" stroke="#245eb3" stroke-width="2.5"/><path d="M95 23l4 4 7-9" stroke="#245eb3" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 65H203" stroke="#245eb3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17" cy="65" r="5" fill="#245eb3" stroke="#245eb3" stroke-width="1"/><rect x="157" y="52" width="26" height="26" rx="7" fill="white" stroke="#245eb3" stroke-width="2.5"/><path d="M165 65l4 4 7-9" stroke="#245eb3" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 107H203" stroke="#245eb3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17" cy="107" r="5" fill="#245eb3" stroke="#245eb3" stroke-width="1"/><rect x="52" y="94" width="26" height="26" rx="7" fill="white" stroke="#245eb3" stroke-width="2.5"/><path d="M60 107l4 4 7-9" stroke="#245eb3" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M100 38V115M170 7V49M65 9V94" stroke="#245eb3" fill="none" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 6"/></svg></div><div class="pain pane p2"><div><span class="key p2">P2</span><h2>Shared libraries</h2><p>One shared change can affect several modules. We want to manage code and dependencies centrally in the monorepo while letting modules ship independently.</p></div><svg aria-hidden="true" viewBox="0 0 220 130"><path d="M110 50V65H32V86M110 65V86M110 65H188V86" stroke="#006e60" fill="none" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="84" y="4" width="52" height="46" rx="11" fill="white" stroke="#006e60" stroke-width="2.6"/><path d="M98 20l12-6 12 6-12 6zM98 27l12 6 12-6M98 34l12 6 12-6" stroke="#006e60" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="8" y="86" width="48" height="34" rx="8" fill="white" stroke="#006e60" stroke-width="2.5"/><path d="M22 99h20M22 107h11" stroke="#006e60" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="86" y="86" width="48" height="34" rx="8" fill="white" stroke="#006e60" stroke-width="2.5"/><path d="M100 99h20M100 107h11" stroke="#006e60" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="164" y="86" width="48" height="34" rx="8" fill="white" stroke="#006e60" stroke-width="2.5"/><path d="M178 99h20M178 107h11" stroke="#006e60" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg></div><div class="pain pane p3"><div><span class="key p3">P3</span><h2>GRN schedules</h2><p>Each GRN needs to pick its own release date.</p></div><svg aria-hidden="true" viewBox="0 0 220 130"><rect x="18" y="81" width="54" height="38" rx="7" fill="white" stroke="#6d4aa6" stroke-width="2.4"/><path d="M18 93h54M31 76v10M59 76v10" stroke="#6d4aa6" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M38 105l4 5 10-10" stroke="#6d4aa6" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="72" y="59" width="54" height="38" rx="7" fill="white" stroke="#6d4aa6" stroke-width="2.4"/><path d="M72 71h54M85 54v10M113 54v10" stroke="#6d4aa6" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M92 83l4 5 10-10" stroke="#6d4aa6" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="127" y="34" width="54" height="38" rx="7" fill="white" stroke="#6d4aa6" stroke-width="2.4"/><path d="M127 46h54M140 29v10M168 29v10" stroke="#6d4aa6" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M147 58l4 5 10-10" stroke="#6d4aa6" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 59H70V36H120V12H178" stroke="#6d4aa6" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 6"/><circle cx="178" cy="12" r="4" fill="#6d4aa6" stroke="#6d4aa6" stroke-width="1"/></svg></div><div class="pain pane p4"><div><span class="key p4">P4</span><h2>CVE / EOL fixes</h2><p>Frequent dependency updates can force last-minute fixes.</p></div><svg aria-hidden="true" viewBox="0 0 220 130"><path d="M15 46H55M25 65H65M10 84H55" stroke="#ae4b18" fill="none" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="111" cy="65" r="49" fill="white" stroke="#ae4b18" stroke-width="2.8"/><path d="M111 34V65L132 77M104 6H118M111 6V15M150 26L157 19" stroke="#ae4b18" fill="none" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M170 68L200 116H140Z" stroke="white" fill="none" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><path d="M170 68L200 116H140Z" fill="#ae4b18" stroke-linejoin="round" stroke="#ae4b18" stroke-width="3"/><path d="M170 85V99M170 107v.2" stroke="white" fill="none" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/></svg></div></div></section><section class="s1" id="s1" aria-label="Code Impact Analysis"><div class="head"><div><h1><span>01</span>Code Impact Analysis</h1></div></div><div class="block"><div class="group-head"><h3>Options</h3><div class="p1 note-key"><span class="key p1">P1</span> Module releases · Each module ships on its own schedule.</div></div><div class="choices"><div class="choice pane "><div class="choice-title"><h2>Repo diff</h2><span>Current</span></div><p>Compare <code>release/prod</code> with <code>main</code> for the whole repo.</p></div><div class="choice pane chosen"><div class="choice-title"><h2>Module diff <svg class="icon ai" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M10 3Q11.2 11 19.5 12.5Q11.2 14 10 22Q8.8 14 .5 12.5Q8.8 11 10 3ZM19 0Q19.6 4.5 24 5Q19.6 5.6 19 10Q18.4 5.6 14 5Q18.4 4.5 19 0Z"/></svg></h2><span>Preferred</span></div><p>AI compares each module’s prod version with the build planned for that GRN.</p></div></div></div><div class="block"><div class="group-head"><h3>Prod version lookup</h3></div><div class="sources pane">
+ <div class="source-group"><div class="artifact">Docker / Helm</div>
+ <div class="methods"><div class="method"><strong>GitOps</strong><span>Read the version deployed in production for this GRN.</span></div></div></div>
+ <div class="source-group"><div class="artifact">Other artifacts</div>
+ <div class="methods">
+ <div class="method"><strong>Manual release manifest</strong><div class="lookup"><p>A list of prod versions by module and GRN.</p>
+ <ul class="points"><li>Easy to adjust after a rollback.</li><li>Manual updates take time.</li><li>We often missed updates.</li></ul></div></div>
+ <div class="method chosen"><strong>Read from edge-prod <small>Preferred</small></strong><ul class="points"><li>No manual updates.</li><li>Requires a personal <code>edge-prod</code> Artifactory token.</li><li>Less flexibility after a rollback.</li></ul></div>
+ </div></div></div></div><div class="limit pane"><div class="limit-title"><strong><svg class="icon warning" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20zM12 9v5M12 17v.5"/></svg> Limitation</strong><b>Multiple Helm releases with one Docker image</b></div>
+<div><b>Prod</b>Release together. A split triggers a warning and requires a manual check.</div>
+<div><b>GitOps</b>Update all together by default. Open a PR manually if the versions must differ.</div></div></section><section class="s2" id="s2" aria-label="Development Strategy"><div class="head"><div><h1><span>02</span>Development Strategy</h1></div></div><div class="block"><div class="group-head"><h3>Options</h3></div><div class="choices"><div class="choice pane chosen"><div class="choice-title"><h2>Trunk-based</h2><span>Preferred</span></div><p>Merge code from a personal feature branch into <code>main</code> with the feature toggle off in production.</p><svg class="branchpic" viewBox="0 0 540 144" role="img" aria-label="A developer adds a feature toggle on a personal feature branch, then merges that code into main. Turn the feature on for UAT and keep it off in production."><text x="0" y="51" font-size="16" fill="#245eb3" text-anchor="start" font-weight="650" class="mono">main</text><path d="M83 46H530" stroke="#245eb3" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><text x="4" y="101" font-size="16" fill="#006e60" text-anchor="start" font-weight="640">Personal</text><text x="4" y="121" font-size="16" fill="#006e60" text-anchor="start" font-weight="640">feature branch</text><path d="M121 46C162 46 147 108 191 108H315" stroke="#006e60" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M315 108C362 108 348 46 390 46" stroke="#006e60" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="121" cy="46" r="5.5" fill="white" stroke="#245eb3" stroke-width="3"/><circle cx="242" cy="46" r="5.5" fill="white" stroke="#245eb3" stroke-width="3"/><circle cx="397" cy="46" r="5.5" fill="white" stroke="#245eb3" stroke-width="3"/><circle cx="493" cy="46" r="5.5" fill="white" stroke="#245eb3" stroke-width="3"/><circle cx="202" cy="108" r="5.5" fill="white" stroke="#006e60" stroke-width="3"/><circle cx="303" cy="108" r="5.5" fill="white" stroke="#006e60" stroke-width="3"/><text x="202" y="135" font-size="15" fill="#52687a" text-anchor="middle" font-weight="540">Code</text><text x="303" y="135" font-size="15" fill="#52687a" text-anchor="middle" font-weight="540">Add toggle</text><text x="380" y="22" font-size="17" fill="#006e60" text-anchor="middle" font-weight="680">Merge code with a feature toggle</text><path d="M397 27v9" stroke="#006e60" fill="none" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><rect x="403" y="72" width="130" height="27" rx="13.5" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="468.0" y="90.5" font-size="15" fill="#006e60" text-anchor="middle" font-weight="650">UAT · ON</text><rect x="403" y="107" width="130" height="27" rx="13.5" fill="#f0f4f7" stroke="none" stroke-width="1"/><text x="468.0" y="125.5" font-size="15" fill="#52687a" text-anchor="middle" font-weight="650">Prod · OFF</text></svg></div><div class="choice pane "><div class="choice-title"><h2>Gitflow</h2><span>Alternative</span></div><p>Merge features into <code>develop</code>. Prepare each release on a release branch.</p><svg class="branchpic" viewBox="0 0 540 144" role="img" aria-label="Features merge into develop. A release branch starts from develop and merges into main and develop."><text x="0" y="22" font-size="15" fill="#52687a" text-anchor="start" font-weight="600" class="mono">main</text><path d="M87 17H520" stroke="#245eb3" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><text x="0" y="93" font-size="15" fill="#52687a" text-anchor="start" font-weight="600" class="mono">develop</text><path d="M87 88H520" stroke="#006e60" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><text x="0" y="133" font-size="15" fill="#52687a" text-anchor="start" font-weight="600" class="mono">feature</text><text x="0" y="57" font-size="15" fill="#52687a" text-anchor="start" font-weight="600" class="mono">release</text><path d="M118 88C140 88 134 128 161 128H202" stroke="#6d4aa6" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M202 128C227 128 222 88 249 88" stroke="#6d4aa6" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr6d4aa6)"/><path d="M290 88C311 88 307 52 334 52H408" stroke="#ae4b18" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M408 52C434 52 431 17 455 17" stroke="#ae4b18" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrae4b18)"/><path d="M408 52C434 52 431 88 455 88" stroke="#ae4b18" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrae4b18)"/><circle cx="118" cy="88" r="5" fill="white" stroke="#006e60" stroke-width="3"/><circle cx="181" cy="128" r="5" fill="white" stroke="#6d4aa6" stroke-width="3"/><circle cx="254" cy="88" r="5" fill="white" stroke="#006e60" stroke-width="3"/><circle cx="290" cy="88" r="5" fill="white" stroke="#006e60" stroke-width="3"/><circle cx="383" cy="52" r="5" fill="white" stroke="#ae4b18" stroke-width="3"/><circle cx="460" cy="17" r="5" fill="white" stroke="#245eb3" stroke-width="3"/><circle cx="460" cy="88" r="5" fill="white" stroke="#006e60" stroke-width="3"/><circle cx="118" cy="17" r="5" fill="white" stroke="#245eb3" stroke-width="3"/></svg></div></div></div><div class="reason"><b>Why Trunk-based?</b><ul class="points"><li>Maintain one long-lived branch.</li><li>Avoid repeated syncs between feature branches.</li></ul></div><div class="exception pane"><div><b>Exception · Checklist or RegX</b><span>Keep a long-lived feature branch only if a toggle cannot isolate the change.</span></div><div class="steps"><span>Sync main regularly</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Pin the UAT build</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Retest after merge</span></div></div><div class="take"><div><strong>Optional Jenkins job</strong> Merge main into the feature branch on a schedule and report conflicts.</div></div></section><section class="s3" id="s3" aria-label="Do We Need a Release Branch?"><div class="head"><div><h1><span>03</span>Do We Need a Release Branch?</h1></div></div><div class="block"><div class="group-head"><h3>Options</h3></div><div class="choices"><div class="choice pane trade "><div class="choice-title"><h2>Release branch</h2><span>Today</span></div><div class="pair"><b>Pros</b><div><ul class="points"><li>Jenkins builds from a fixed <code>release/prod</code> branch.</li><li>The PR and build record provide an audit trail for the commit deployed to prod.</li></ul></div><b>Cons</b><div><ul class="points"><li>The <code>main → release/prod</code> PR blocks other merges to <code>main</code>.</li><li>Using a fixed codecut commit keeps <code>main</code> open, but the PR build still takes time.</li></ul></div></div></div><div class="choice pane trade chosen"><div class="choice-title"><h2>Release from a tag or commit on main</h2><span>Proposed</span></div><div class="pair"><b>Pros</b><div><ul class="points"><li>Normal releases need no extra branch.</li><li>Each module can start a regression fix or hotfix from its own version.</li></ul></div><b>Cons</b><div><ul class="points"><li>Each fix needs a separate branch.</li><li>Each fix must be merged back into <code>main</code>.</li></ul></div></div></div></div></div><div class="jumps"><a href="#case1"><span>1</span>Normal release</a><a href="#case2"><span>2</span>Regression fail</a><a href="#case3"><span>3</span>Two failures</a><a href="#case4"><span>4</span>One hotfix</a><a href="#case5"><span>5</span>Two hotfixes</a><a href="#case6"><span>6</span>Hotfix after a regression fix</a></div><div class="keyline">Dots mark Git commits. Green labels show the source of each release. A1 and B1 are the original builds.</div><article class="case pane" id="case1">
+ <div class="case-head"><div><small>03.1</small><h2>Normal release</h2></div><span>Owner · Change Coordinator</span></div>
+ <div class="routes"><div class="route"><div class="route-title"><small>Today</small><b>Release branch</b></div><svg class="scene git" viewBox="0 0 556 220" role="img" aria-label="At codecut, merge main into release/prod. Build A1 and B1 from the merge commit, then release both."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="84" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="305" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="425" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="506" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="198" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="198" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="198" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut</text><text x="5" y="142" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">release/prod</text><path d="M125 137H546" stroke="#006e60" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="146" cy="137" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M206 50 C260 50 242 137 289 137" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><text x="319" y="89.5" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Merge PR</text><circle cx="297" cy="137" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M297 145V157" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="218.0" y="156" width="158" height="53" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="297" y="176" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="297" y="197" font-size="15.6" fill="#006e60" text-anchor="middle" font-weight="680">Release A1 + B1</text><circle cx="446" cy="137" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><circle cx="506" cy="137" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/></svg><ol><li>At codecut, merge <code>main</code> into <code>release/prod</code> through a PR.</li><li>Run <b>Prod Release Jenkins</b> to build A and B from <code>release/prod</code>.</li></ol></div><div class="route"><div class="route-title"><small>Proposed</small><b>Tag or commit on main</b></div><svg class="scene git" viewBox="0 0 556 220" role="img" aria-label="Choose the tag or commit on main at codecut. Build A1 and B1 at that commit, then release both."><text x="5" y="94" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 89H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="93" cy="89" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="177" cy="89" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="379" cy="89" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="478" cy="89" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="275" cy="89" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="275" cy="89" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="275" y="65" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut · tag or commit</text><path d="M275 97V109" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="196.0" y="108" width="158" height="53" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="275" y="128" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="275" y="149" font-size="15.6" fill="#006e60" text-anchor="middle" font-weight="680">Release A1 + B1</text></svg><ol><li>Choose the tag or commit on <code>main</code> that corresponds to the codecut.</li><li>Run <b>Prod Release Jenkins</b> to build A and B from that tag or commit.</li></ol></div></div>
+ <div class="result"><strong>Result</strong><span><b>Release A1 and B1 after regression passes.</b> AI can trigger either Jenkins job once the source is confirmed.</span></div></article><article class="case pane" id="case2">
+ <div class="case-head"><div><small>03.2</small><h2>Regression fail</h2></div><span>Owner · Change Coordinator</span></div>
+ <div class="routes"><div class="route"><div class="route-title"><small>Today</small><b>Release branch</b></div><svg class="scene git" viewBox="0 0 556 244" role="img" aria-label="Merge the codecut from main into release/prod and build A1 and B1. A1 fails regression. Fix A on release/prod, release A2 with the original B1 and merge the fix back."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="84" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="270" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="378" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="131" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="131" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="131" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut</text><circle cx="514" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="490" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">Merge back</text><text x="5" y="163" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">release/prod</text><path d="M125 158H546" stroke="#006e60" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="146" cy="158" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M139 50 C193 50 150 158 197 158" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><text x="227" y="100.0" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Merge PR</text><circle cx="205" cy="158" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M205 166V178" stroke="#ae4b18" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="126.0" y="177" width="158" height="53" rx="7" fill="#fff0e3" stroke="none" stroke-width="1"/><text x="205" y="197" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="205" y="218" font-size="15.6" fill="#ae4b18" text-anchor="middle" font-weight="680">A1 fails · B1 passes</text><path d="M390 158 C444 158 460 50 506 50" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="390" cy="158" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="390" y="135" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Fix A</text><path d="M390 166V178" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="322.5" y="177" width="135" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="390" y="198" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A2</text></svg><ol><li>Merge A’s fix into <code>release/prod</code>. Rebuild and retest A only.</li><li>Release A2 with the original B1. Merge A’s fix back into <code>main</code>.</li></ol></div><div class="route"><div class="route-title"><small>Proposed</small><b>Tag or commit on main</b></div><svg class="scene git" viewBox="0 0 556 244" role="img" aria-label="At codecut build A1 and B1 on main. A1 fails. Branch fix/A from its source, release A2 with the original B1 and merge back."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="247" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="354" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="116" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="116" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="116" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut · tag or commit</text><circle cx="509" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="490" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">Merge back</text><path d="M116 58V70" stroke="#ae4b18" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.0" y="69" width="158" height="53" rx="7" fill="#fff0e3" stroke="none" stroke-width="1"/><text x="87" y="89" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="87" y="110" font-size="15.6" fill="#ae4b18" text-anchor="middle" font-weight="680">A1 fails · B1 passes</text><path d="M116 50 C266 50 204 158 294 158 H365" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><text x="5" y="163" font-size="16" fill="#6d4aa6" text-anchor="start" font-weight="660" class="mono">fix/A</text><path d="M365 158 C419 158 455 50 501 50" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr6d4aa6)"/><text x="365" y="136" font-size="15.7" fill="#6d4aa6" text-anchor="middle" font-weight="650">Fix A</text><circle cx="365" cy="158" r="5.9" fill="white" stroke="#6d4aa6" stroke-width="2.75"/><path d="M365 166V178" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="308.0" y="177" width="114" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="365" y="198" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A2</text></svg><ol><li>Create <code>fix/A</code> from the codecut tag or commit used to build A1.</li><li>Apply the fix, build and retest A2. Release A2 with B1 and merge the fix back into <code>main</code>.</li></ol></div></div>
+ <div class="result"><strong>Result</strong><span><b>A2 replaces A1.</b> B1 passed regression and the fix affects only A, so B keeps its original build.</span></div></article><article class="case pane" id="case3">
+ <div class="case-head"><div><small>03.3</small><h2>Both A and B fail regression</h2></div><span>Owner · Change Coordinator</span></div>
+ <div class="routes"><div class="route"><div class="route-title"><small>Today</small><b>Release branch</b></div><svg class="scene git" viewBox="0 0 556 299" role="img" aria-label="Merge the codecut from main into release/prod and build A1 and B1. Both builds fail. Release A2 from the first fix, then B2 from the commit containing both fixes. Merge both back."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="84" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="270" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="378" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="131" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="131" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="131" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut</text><circle cx="514" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="490" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">Merge back</text><text x="5" y="195" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">release/prod</text><path d="M125 190H546" stroke="#006e60" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="146" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M139 50 C193 50 150 190 197 190" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><text x="227" y="116.0" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Merge PR</text><circle cx="205" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M205 198V210" stroke="#ae4b18" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="126.0" y="209" width="158" height="53" rx="7" fill="#fff0e3" stroke="none" stroke-width="1"/><text x="205" y="229" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="205" y="250" font-size="15.6" fill="#ae4b18" text-anchor="middle" font-weight="680">A1 + B1 fail</text><path d="M459 190 C513 190 460 50 506 50" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="347" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="347" y="167" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Fix A</text><path d="M347 198V210" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="293.0" y="209" width="108" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="347" y="230" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A2</text><circle cx="459" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="441" y="167" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Fix B</text><path d="M459 198V210" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="405.0" y="209" width="108" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="459" y="230" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release B2</text></svg><ol><li>Fix A on <code>release/prod</code>. Build and retest A2.</li><li>Add B’s fix on top. Build and retest B2. Check the impact on A, then release the approved builds and merge both fixes back.</li></ol></div><div class="route"><div class="route-title"><small>Proposed</small><b>Tag or commit on main</b></div><svg class="scene git" viewBox="0 0 556 299" role="img" aria-label="Both builds fail at codecut. Branch fix/A and fix/B separately from the original commit. Release A2 and B2 and merge each fix back."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="260" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="332" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="116" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="116" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="116" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut · tag or commit</text><circle cx="431" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="518" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="474.5" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">Merge back</text><path d="M116 58V70" stroke="#ae4b18" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.0" y="69" width="158" height="53" rx="7" fill="#fff0e3" stroke="none" stroke-width="1"/><text x="87" y="89" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="87" y="110" font-size="15.6" fill="#ae4b18" text-anchor="middle" font-weight="680">A1 + B1 fail</text><path d="M116 50 C224 50 151 236 268 236 H334" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M116 50 C266 50 204 146 294 146 H352" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><text x="5" y="151" font-size="16" fill="#6d4aa6" text-anchor="start" font-weight="660" class="mono">fix/A</text><path d="M352 146 C406 146 377 50 423 50" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr6d4aa6)"/><text x="352" y="124" font-size="15.7" fill="#6d4aa6" text-anchor="middle" font-weight="650">Fix A</text><circle cx="352" cy="146" r="5.9" fill="white" stroke="#6d4aa6" stroke-width="2.75"/><path d="M352 154V166" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="295.0" y="165" width="114" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="352" y="186" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A2</text><text x="5" y="241" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">fix/B</text><path d="M334 236 H439 C504 236 461 50 510 50" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="334" cy="236" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="334" y="220" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Fix B</text><path d="M334 244V256" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="277.0" y="255" width="114" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="334" y="276" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release B2</text></svg><ol><li>Create <code>fix/A</code> and <code>fix/B</code> from the codecut used for A1 and B1.</li><li>Build and retest A2 and B2 separately. Release each approved build and merge both fixes back into <code>main</code>.</li></ol></div></div>
+ <div class="result"><strong>Result</strong><span><b>On release/prod, B2’s source includes both fixes.</b> With separate branches, each build can contain just its own fix.</span></div></article><article class="case pane" id="case4">
+ <div class="case-head"><div><small>03.4</small><h2>Only A needs a production hotfix</h2></div><span>Owner · Change Coordinator</span></div>
+ <div class="routes"><div class="route"><div class="route-title"><small>Today</small><b>Release branch</b></div><svg class="scene git" viewBox="0 0 556 244" role="img" aria-label="Merge the codecut from main into release/prod and build A1 and B1. A1 and B1 are in prod. Patch A1 on release/prod, release A1.1 and merge back."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="84" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="270" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="378" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="131" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="131" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="131" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut</text><circle cx="514" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="490" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">Merge back</text><text x="5" y="163" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">release/prod</text><path d="M125 158H546" stroke="#006e60" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="146" cy="158" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M139 50 C193 50 150 158 197 158" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><text x="227" y="100.0" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Merge PR</text><circle cx="205" cy="158" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M205 166V178" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="126.0" y="177" width="158" height="53" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="205" y="197" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="205" y="218" font-size="15.6" fill="#006e60" text-anchor="middle" font-weight="680">Release A1 + B1</text><path d="M390 158 C444 158 460 50 506 50" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="390" cy="158" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="390" y="135" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Patch A1</text><path d="M390 166V178" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="322.5" y="177" width="135" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="390" y="198" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A1.1</text></svg><ol><li>Check that <code>release/prod</code> still points to A1’s prod commit. If it moved, branch from A1’s deployed commit.</li><li>Patch A1. Build, retest and release A1.1. Merge the patch back into <code>main</code>.</li></ol></div><div class="route"><div class="route-title"><small>Proposed</small><b>Tag or commit on main</b></div><svg class="scene git" viewBox="0 0 556 244" role="img" aria-label="Release A1 and B1 at codecut. Create hotfix/A at A1’s prod commit. Deploy A1.1 and merge back."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="247" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="354" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="116" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="116" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="116" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut · tag or commit</text><circle cx="509" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="490" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">Merge back</text><path d="M116 58V70" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.0" y="69" width="158" height="53" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="87" y="89" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="87" y="110" font-size="15.6" fill="#006e60" text-anchor="middle" font-weight="680">Release A1 + B1</text><path d="M116 50 C266 50 204 158 294 158 H365" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><text x="5" y="163" font-size="16" fill="#6d4aa6" text-anchor="start" font-weight="660" class="mono">hotfix/A</text><path d="M365 158 C419 158 455 50 501 50" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr6d4aa6)"/><text x="365" y="136" font-size="15.7" fill="#6d4aa6" text-anchor="middle" font-weight="650">Patch A1</text><circle cx="365" cy="158" r="5.9" fill="white" stroke="#6d4aa6" stroke-width="2.75"/><path d="M365 166V178" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="302.0" y="177" width="126" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="365" y="198" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A1.1</text></svg><ol><li>Create <code>hotfix/A</code> from A1’s prod tag or commit for this GRN.</li><li>Patch A1. Build, retest and release A1.1. Merge the patch back into <code>main</code>.</li></ol></div></div>
+ <div class="result"><strong>Result</strong><span><b>Deploy A1.1 only.</b> B1 stays in production.</span></div></article><article class="case pane" id="case5">
+ <div class="case-head"><div><small>03.5</small><h2>Both A and B need production hotfixes</h2></div><span>Owner · Change Coordinator</span></div>
+ <div class="routes"><div class="route"><div class="route-title"><small>Today</small><b>Release branch</b></div><svg class="scene git" viewBox="0 0 556 299" role="img" aria-label="Merge the codecut from main into release/prod and build A1 and B1. A1 and B1 are in prod. Patch A1, then B1, on the same branch. Merge both fixes back."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="84" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="270" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="378" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="131" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="131" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="131" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut</text><circle cx="514" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="490" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">Merge back</text><text x="5" y="195" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">release/prod</text><path d="M125 190H546" stroke="#006e60" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="146" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M139 50 C193 50 150 190 197 190" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><text x="227" y="116.0" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Merge PR</text><circle cx="205" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M205 198V210" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="126.0" y="209" width="158" height="53" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="205" y="229" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="205" y="250" font-size="15.6" fill="#006e60" text-anchor="middle" font-weight="680">Release A1 + B1</text><path d="M459 190 C513 190 460 50 506 50" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="347" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="347" y="167" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Patch A1</text><path d="M347 198V210" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="293.0" y="209" width="108" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="347" y="230" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A1.1</text><circle cx="459" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="441" y="167" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Patch B1</text><path d="M459 198V210" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="405.0" y="209" width="108" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="459" y="230" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release B1.1</text></svg><ol><li>Verify <code>release/prod</code> matches both prod commits. Patch A1, then build and retest A1.1.</li><li>Add B’s patch on top. Build and retest B1.1. Release both approved builds and merge both patches back.</li></ol></div><div class="route"><div class="route-title"><small>Proposed</small><b>Tag or commit on main</b></div><svg class="scene git" viewBox="0 0 556 299" role="img" aria-label="Release each module at its codecut. Start hotfix/A and hotfix/B at their respective prod commits. Release each patch and merge both back."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="196" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="368" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="110" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="110" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="110" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">B codecut</text><circle cx="273" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="273" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="273" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">A codecut</text><circle cx="457" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="519" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="488.0" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">Merge back</text><path d="M110 58V70" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="13.0" y="69" width="122" height="53" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="74" y="89" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build B1</text><text x="74" y="110" font-size="15.6" fill="#006e60" text-anchor="middle" font-weight="680">Release B1</text><path d="M273 58V70" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="186.0" y="69" width="122" height="53" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="247" y="89" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1</text><text x="247" y="110" font-size="15.6" fill="#006e60" text-anchor="middle" font-weight="680">Release A1</text><path d="M110 50 C208 50 143 236 266 236 H334" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M273 50 C357 50 291 146 366 146 H378" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><text x="5" y="151" font-size="16" fill="#6d4aa6" text-anchor="start" font-weight="660" class="mono">hotfix/A</text><path d="M378 146 H394 C451 146 395 50 449 50" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr6d4aa6)"/><text x="378" y="124" font-size="15.7" fill="#6d4aa6" text-anchor="middle" font-weight="650">Patch A1</text><circle cx="378" cy="146" r="5.9" fill="white" stroke="#6d4aa6" stroke-width="2.75"/><path d="M378 154V166" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="315.0" y="165" width="126" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="378" y="186" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A1.1</text><text x="5" y="241" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">hotfix/B</text><path d="M334 236 H439 C504 236 461 50 511 50" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="334" cy="236" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="334" y="220" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Patch B1</text><path d="M334 244V256" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="271.0" y="255" width="126" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="334" y="276" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release B1.1</text></svg><ol><li>Create <code>hotfix/A</code> and <code>hotfix/B</code> from each module’s prod tag or commit.</li><li>Build, retest and release A1.1 and B1.1 separately. Merge both patches back into <code>main</code>.</li></ol></div></div>
+ <div class="result"><strong>Result</strong><span><b>Separate codecuts can mean different prod commits.</b> If the commits differ, start each hotfix from its module’s deployed version.</span></div></article><article class="case pane" id="case6">
+ <div class="case-head"><div><small>03.6</small><h2>Hotfix after a regression fix</h2></div><span>Owner · Change Coordinator</span></div>
+ <div class="routes"><div class="route"><div class="route-title"><small>Today</small><b>Release branch</b></div><svg class="scene git" viewBox="0 0 556 299" role="img" aria-label="Merge the codecut from main into release/prod and build A1 and B1. A1 fails. Fix A and deploy A2 with B1. With release/prod still at A2, patch that commit and deploy A2.1. Merge both fixes back."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="84" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="265" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="353" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="131" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="131" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="131" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut</text><circle cx="413" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="519" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="466.0" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">Merge back</text><text x="5" y="195" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">release/prod</text><path d="M125 190H546" stroke="#006e60" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="146" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M139 50 C193 50 150 190 197 190" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><text x="227" y="116.0" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Merge PR</text><circle cx="205" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><path d="M205 198V210" stroke="#ae4b18" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="126.0" y="209" width="158" height="53" rx="7" fill="#fff0e3" stroke="none" stroke-width="1"/><text x="205" y="229" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="205" y="250" font-size="15.6" fill="#ae4b18" text-anchor="middle" font-weight="680">A1 fails · B1 passes</text><path d="M347 190 C401 190 359 50 405 50" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><path d="M459 190 C513 190 465 50 511 50" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="347" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="339" y="167" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Fix A</text><path d="M347 198V210" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="293.0" y="209" width="108" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="347" y="230" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A2</text><circle cx="459" cy="190" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="441" y="167" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Patch A2</text><path d="M459 198V210" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="405.0" y="209" width="108" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="459" y="230" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Release A2.1</text></svg><ol><li>A1 fails regression. Fix A on <code>release/prod</code>, retest A2 and release it with B1. Merge the fix back.</li><li>If <code>release/prod</code> still points to A2, patch it there. If it moved, branch from A2’s prod commit.</li><li>Build, retest and release A2.1. Merge the patch back into <code>main</code>.</li></ol></div><div class="route"><div class="route-title"><small>Proposed</small><b>Hotfix from a production tag</b></div><svg class="scene git" viewBox="0 0 556 299" role="img" aria-label="Fix A on fix/A and tag the deployed commit A2. Merge into main and delete fix/A. Start hotfix/A from tag A2. Tag the patch A2.1, merge it into main and delete hotfix/A."><text x="5" y="55" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M64 50H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="260" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="332" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="116" cy="50" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="116" cy="50" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="116" y="26" font-size="15.7" fill="#245eb3" text-anchor="middle" font-weight="650">codecut · tag or commit</text><circle cx="393" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="520" cy="50" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="368" y="16" font-size="14" fill="#6d4aa6" text-anchor="middle" font-weight="650">Merge back</text><text x="368" y="34" font-size="14" fill="#6d4aa6" text-anchor="middle" font-weight="650">Delete fix/A</text><text x="494" y="16" font-size="14" fill="#006e60" text-anchor="middle" font-weight="650">Merge back</text><text x="494" y="34" font-size="14" fill="#006e60" text-anchor="middle" font-weight="650">Delete hotfix/A</text><path d="M116 58V70" stroke="#ae4b18" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.0" y="69" width="158" height="53" rx="7" fill="#fff0e3" stroke="none" stroke-width="1"/><text x="87" y="89" font-size="15" fill="#162e43" text-anchor="middle" font-weight="610">Build A1 + B1</text><text x="87" y="110" font-size="15.6" fill="#ae4b18" text-anchor="middle" font-weight="680">A1 fails · B1 passes</text><path d="M116 50 C266 50 204 146 294 146 H300" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><text x="5" y="151" font-size="16" fill="#6d4aa6" text-anchor="start" font-weight="660" class="mono">fix/A</text><path d="M300 146 C354 146 339 50 385 50" stroke="#6d4aa6" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr6d4aa6)"/><text x="300" y="124" font-size="15.7" fill="#6d4aa6" text-anchor="middle" font-weight="650">Fix A</text><circle cx="300" cy="146" r="5.9" fill="white" stroke="#6d4aa6" stroke-width="2.75"/><path d="M300 154V166" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="252" y="165" width="96" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="300" y="186" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Tag A2</text><text x="104" y="241" font-size="15.7" fill="#006e60" font-weight="650">from tag A2</text><text x="5" y="241" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">hotfix/A</text><path d="M300 146 C401 146 354 236 423 236 H439" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="300" cy="146" r="5.9" fill="white" stroke="#6d4aa6" stroke-width="2.75"/><path d="M439 236 H452 C503 236 463 50 512 50" stroke="#006e60" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><circle cx="439" cy="236" r="5.9" fill="white" stroke="#006e60" stroke-width="2.75"/><text x="439" y="215" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Patch A2</text><path d="M439 244V256" stroke="#006e60" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><rect x="376.0" y="255" width="126" height="31" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="439" y="276" font-size="15.7" fill="#006e60" text-anchor="middle" font-weight="650">Tag A2.1</text></svg><ol><li>A1 fails regression. Create <code>fix/A</code> at the codecut. Fix A, retest A2 and release it with B1.</li><li>Tag the commit used to build A2 and push tag <code>A2</code>. Merge <code>fix/A</code> into <code>main</code>, then delete the branch.</li><li>Start <code>hotfix/A</code> from <b>tag A2</b>. Build, retest and release the patch. Tag the patch commit as <code>A2.1</code> and push the tag. Merge back into <code>main</code>, then delete <code>hotfix/A</code>.</li></ol></div></div>
+ <div class="result"><strong>Result</strong><span><b>A2.1 keeps the regression fix.</b> Tag A2 still points to the deployed commit after you delete <code>fix/A</code>. B1 stays in production.</span></div></article><div class="after"><b>Follow-up releases</b><span>Tag the exact commit used to build each production version. Push and protect the tag on the remote, and record it for the module and GRN. Once the tag is in place and the fix has merged into <code>main</code>, you can delete the <code>fix/*</code> or <code>hotfix/*</code> branch. Start the next patch from the tag for the version currently deployed.</span></div></section><section class="s4" id="s4" aria-label="Build and Release Strategy"><div class="head"><div><h1><span>04</span>Build and Release Strategy</h1><p>Which artifact should the Change Coordinator promote to production?</p></div></div><div class="choices"><div class="pane method-card"><div class="method-name"><span>Option A</span><h2>Build once · Promote the UAT version to prod</h2></div>
+ <div class="steps"><span>UAT · A1</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>PP regression test · A1</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Prod · A1</span></div><dl><dt>Pros</dt><dd><ul class="points"><li>Prod gets the same version tested in UAT.</li><li>Each module can use its own approved version, including an earlier one.</li><li>PP regression can start early, as soon as the module’s prod version is confirmed.</li></ul></dd><dt>Cons</dt><dd><ul class="points"><li>Developers working on the same module must agree on one build and provide its version.</li></ul></dd></dl>
+ <div class="chg-title"><h3>Prepare the CHG</h3></div><ol class="chg-list"><li class="coordinator"><span class="chg-role">Change Coordinator</span><div class="chg-task"><p>Ask developers for the UAT version to release for each module.</p><span class="chg-note">Could we collect versions via <code>agent-canvas</code>?</span></div></li><li class="coordinator"><span class="chg-role">Change Coordinator</span><div class="chg-task"><p>Generate each module’s code diff.</p><div class="chg-diff"><b>Prod → UAT</b><span>Changes to release</span></div><div class="chg-diff"><b>UAT → latest main</b><span>Changes left out</span><small>Optional</small></div></div></li><li class="developer"><span class="chg-role">Developer</span><div class="chg-task"><p>Confirm the version and changes to release. If the second diff is available, check that the exclusions are intentional.</p></div></li><li class="coordinator"><span class="chg-role">Change Coordinator</span><div class="chg-task"><p>Create the CHG with the confirmed module versions.</p></div></li></ol></div><div class="pane method-card"><div class="method-name"><span>Option B</span><h2>One initial codecut for all modules</h2></div>
+ <div class="steps"><span>Build from one commit</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>PP regression test</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Prod</span></div><dl><dt>Pros</dt><dd><ul class="points"><li>Developers only need to confirm the code at the codecut.</li><li>After a regression fix or hotfix, modules can ship from different commits.</li><li>The build checks for CVEs and EOL dependencies.</li></ul></dd><dt>Cons</dt><dd><ul class="points"><li>All initial builds use the same shared code and dependency settings.</li><li>Revert unwanted changes or disable them with a feature toggle.</li><li>If the build changes after testing, rerun PP regression on the affected modules.</li></ul></dd></dl>
+ <div class="chg-title"><h3>Prepare the CHG</h3></div><ol class="chg-list"><li class="coordinator"><span class="chg-role">Change Coordinator</span><div class="chg-task"><p>Confirm the codecut commit on <code>main</code> with the developers of all modules in the release.</p></div></li><li class="coordinator"><span class="chg-role">Change Coordinator</span><div class="chg-task"><p>Generate each module’s code diff.</p><div class="chg-diff"><b>Prod → codecut</b><span>Changes to release</span></div><span class="refresh-diff">Refresh the diff if the codecut changes.</span></div></li><li class="developer"><span class="chg-role">Developer</span><div class="chg-task"><p>Confirm that the code at the agreed codecut is ready for prod. Flag any changes to revert or disable.</p></div></li><li class="coordinator"><span class="chg-role">Change Coordinator</span><div class="chg-task"><p>Run <b>Prod Release Jenkins</b> to build a new version of each module from the confirmed codecut commit.</p></div></li><li class="coordinator"><span class="chg-role">Change Coordinator</span><div class="chg-task"><p>Create the CHG with the new module versions and the codecut commit.</p></div></li></ol></div></div><article id="example1" class="story pane">
+ <div class="scenario-title"><small>04.1</small><h2>How can Module A ship PR 1 without PR 2?</h2></div><p>PR 1 passes UAT at C1. PR 2 merges before codecut at C2, but its feature is not ready for prod.</p><div class="git-options">
+<div class="git-option"><div class="time-head"><span>Option A</span><b>Build once · Keep the UAT build</b></div>
+<svg class="scene git" viewBox="0 0 556 151" role="img" aria-label="At codecut C2, choose the approved UAT build from C1. PR 2 remains on main."><text x="5" y="82" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M55 77H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><text x="111" y="22" font-size="17" fill="#162e43" text-anchor="middle" font-weight="660">C1 · Merge PR 1</text><text x="111" y="48" font-size="17" fill="#245eb3" text-anchor="middle" font-weight="620">UAT passed</text><circle cx="111" cy="77" r="10.5" fill="white" stroke="#006e60" stroke-width="1.2"/><circle cx="111" cy="77" r="5.9" fill="#006e60" stroke="#006e60" stroke-width="2.75"/><path d="M111 88V107" stroke="#006e60" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="106" width="178" height="37" rx="8" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="111" y="130" font-size="17" fill="#006e60" text-anchor="middle" font-weight="650">Use C1’s UAT build</text><text x="284" y="22" font-size="17" fill="#162e43" text-anchor="middle" font-weight="660">C2 · Merge PR 2</text><text x="284" y="48" font-size="17" fill="#ae4b18" text-anchor="middle" font-weight="620">Codecut</text><circle cx="284" cy="77" r="10.5" fill="white" stroke="#ae4b18" stroke-width="1.2"/><circle cx="284" cy="77" r="5.9" fill="#ae4b18" stroke="#ae4b18" stroke-width="2.75"/><path d="M284 88V107" stroke="#ae4b18" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="284" y="130" font-size="16" fill="#ae4b18" text-anchor="middle" font-weight="620">PR 2 not ready</text></svg>
+<p>Choose the approved C1 build at codecut. PR 2 stays on <code>main</code>.</p>
+<div class="steps"><span>UAT build at C1</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>PP regression</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Release A from C1</span></div></div>
+<div class="git-option"><div class="time-head"><span>Option B</span><b>Revert PR 2 before the build</b></div>
+<svg class="scene git" viewBox="0 0 556 151" role="img" aria-label="C1 passes UAT. C2 includes PR 2 at codecut. Revert PR 2 at C3 and build A from C3."><text x="5" y="82" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M55 77H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><text x="111" y="22" font-size="17" fill="#162e43" text-anchor="middle" font-weight="660">C1 · Merge PR 1</text><text x="111" y="48" font-size="17" fill="#245eb3" text-anchor="middle" font-weight="620">UAT passed</text><circle cx="111" cy="77" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="284" y="22" font-size="17" fill="#162e43" text-anchor="middle" font-weight="660">C2 · Merge PR 2</text><text x="284" y="48" font-size="17" fill="#ae4b18" text-anchor="middle" font-weight="620">Codecut</text><circle cx="284" cy="77" r="10.5" fill="white" stroke="#ae4b18" stroke-width="1.2"/><circle cx="284" cy="77" r="5.9" fill="#ae4b18" stroke="#ae4b18" stroke-width="2.75"/><text x="461" y="22" font-size="17" fill="#162e43" text-anchor="middle" font-weight="660">C3 · Revert PR 2</text><text x="461" y="48" font-size="17" fill="#006e60" text-anchor="middle" font-weight="620">New codecut</text><circle cx="461" cy="77" r="10.5" fill="white" stroke="#006e60" stroke-width="1.2"/><circle cx="461" cy="77" r="5.9" fill="#006e60" stroke="#006e60" stroke-width="2.75"/><path d="M461 88V107" stroke="#006e60" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="372" y="106" width="178" height="37" rx="8" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="461" y="130" font-size="17" fill="#006e60" text-anchor="middle" font-weight="650">Build from C3</text><path d="M284 88V107" stroke="#ae4b18" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="284" y="130" font-size="16" fill="#ae4b18" text-anchor="middle" font-weight="620">PR 2 not ready</text></svg>
+<p>Revert PR 2 on <code>main</code>. Use C3 as the new codecut for Jenkins.</p>
+<div class="steps"><span>Build from C3</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>PP regression</span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Release A from C3</span></div></div>
+</div></article><article id="example2" class="story pane">
+ <div class="scenario-title"><small>04.2</small><h2>A shared library change affects A</h2></div><p>B updates a shared library. A’s existing build works, but rebuilding A with the update breaks it.</p><div class="cut-example">
+ <div class="time-head"><span>Option A</span><b>Build once · A and B use different commits</b></div>
+ <div class="git commit-history" style="--commits:5"><code>main</code><ol aria-label="Commits on main"><li class="ship"><span class="release-ref">A · Release 1</span><i aria-hidden="true"><span class="rail-end"></span></i><span class="commit-title">A’s first feature</span></li><li class="ship"><span class="release-ref">B · Release 1</span><i aria-hidden="true"><span class="rail-end"></span></i><span class="commit-title">B updates the shared library</span></li><li class="elapsed"><span class="no-ref" aria-hidden="true"></span><i aria-hidden="true"><span class="extra-commits"></span><span class="rail-end"></span></i><span class="commit-title">Further development</span></li><li class="plain"><span class="no-ref" aria-hidden="true"></span><i aria-hidden="true"><span class="rail-end"></span></i><span class="commit-title">A’s next feature</span></li><li class="ship"><span class="release-ref">A · Release 2</span><i aria-hidden="true"><span class="rail-end"></span></i><span class="commit-title">Fix the impact on A</span></li></ol></div>
+ <p><b>Release 1 can proceed.</b> A uses its earlier UAT build. B ships the library update. A takes the fix in Release 2.</p></div><div class="cut-example">
+ <div class="time-head"><span>Option B</span><b>A and B start from the same codecut</b></div>
+ <div class="git commit-history" style="--commits:5"><code>main</code><ol aria-label="Commits on main"><li class="plain"><span class="no-ref" aria-hidden="true"></span><i aria-hidden="true"><span class="rail-end"></span></i><span class="commit-title">A’s first feature</span></li><li class="fail"><span class="release-ref">A fails PP regression</span><i aria-hidden="true"><span class="rail-end"></span></i><span class="commit-title">B updates the shared library</span></li><li class="ship"><span class="release-ref">A + B · Release 1</span><i aria-hidden="true"><span class="rail-end"></span></i><span class="commit-title">Fix the impact on A</span></li><li class="elapsed"><span class="no-ref" aria-hidden="true"></span><i aria-hidden="true"><span class="extra-commits"></span><span class="rail-end"></span></i><span class="commit-title">Further development</span></li><li class="ship"><span class="release-ref">A · Release 2</span><i aria-hidden="true"><span class="rail-end"></span></i><span class="commit-title">A’s next feature</span></li></ol></div>
+ <p><b>Release 1 waits for A.</b> In this case, the team builds and tests both modules again from the fixed commit.</p></div></article><article id="example3" class="story pane">
+ <div class="scenario-title"><small>04.3</small><h2>A shared CVE affects both modules in this release</h2></div><p>A and B are both scheduled for prod. A new CVE or EOL notice blocks both UAT builds until the shared dependency is upgraded.</p><div class="git-options cve-options">
+<div class="git-option separate">
+ <div class="time-head"><span>Option A</span><b>Patch each UAT version separately</b></div>
+ <p>Start <code>fix/A</code> from A1 at C1 and <code>fix/B</code> from B1 at C2. Patch, rebuild and test each module on its own branch.</p>
+ <svg class="scene git" viewBox="0 0 556 260" role="img" aria-label="Branch fix/A from A1 at C1 and fix/B from B1 at C2. Fix the CVE twice. Test and release A2 from fix/A and B2 from fix/B. Merge both branches back into main."><text x="5" y="135" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M56 130H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><text x="5" y="60" font-size="16" fill="#ae4b18" text-anchor="start" font-weight="660" class="mono">fix/A</text><text x="5" y="210" font-size="16" fill="#6d4aa6" text-anchor="start" font-weight="660" class="mono">fix/B</text><path d="M91 130 C151 130 122 55 190 55 H333" stroke="#ae4b18" fill="none" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/><path d="M187 130 C230 130 214 205 275 205 H333" stroke="#6d4aa6" fill="none" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/><path d="M333 55 H381 C426 55 406 130 449 130" stroke="#ae4b18" fill="none" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrae4b18)"/><path d="M333 205 H434 C486 205 468 130 507 130" stroke="#6d4aa6" fill="none" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr6d4aa6)"/><circle cx="91" cy="130" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="91" cy="130" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="91" y="109" font-size="16.5" fill="#245eb3" text-anchor="middle" font-weight="660">A1 · C1</text><circle cx="187" cy="130" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="187" cy="130" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="187" y="109" font-size="16.5" fill="#245eb3" text-anchor="middle" font-weight="660">B1 · C2</text><circle cx="285" cy="130" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="285" cy="130" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="285" y="109" font-size="16.5" fill="#245eb3" text-anchor="middle" font-weight="660">C3 · Codecut</text><circle cx="364" cy="130" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="457" cy="130" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="515" cy="130" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="475" y="109" font-size="16.5" fill="#162e43" text-anchor="middle" font-weight="630">Merge back</text><circle cx="333" cy="55" r="10.5" fill="white" stroke="#ae4b18" stroke-width="1.2"/><circle cx="333" cy="55" r="5.9" fill="#ae4b18" stroke="#ae4b18" stroke-width="2.75"/><path d="M333 45V36" stroke="#ae4b18" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><rect x="201" y="2" width="264" height="34" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="333" y="25" font-size="17" fill="#006e60" text-anchor="middle" font-weight="670">PP regression → Release A2</text><text x="333" y="81" font-size="16.6" fill="#ae4b18" text-anchor="middle" font-weight="650">Fix CVE</text><circle cx="333" cy="205" r="10.5" fill="white" stroke="#6d4aa6" stroke-width="1.2"/><circle cx="333" cy="205" r="5.9" fill="#6d4aa6" stroke="#6d4aa6" stroke-width="2.75"/><path d="M333 215V222" stroke="#6d4aa6" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><rect x="201" y="222" width="264" height="34" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="333" y="245" font-size="17" fill="#006e60" text-anchor="middle" font-weight="670">PP regression → Release B2</text><text x="333" y="183" font-size="16.6" fill="#6d4aa6" text-anchor="middle" font-weight="650">Fix CVE</text></svg>
+ <p class="exception-reason"><b>Risk of merge conflicts</b> Release A2 from <code>fix/A</code> and B2 from <code>fix/B</code>. Both fixes touch the same dependency and must merge back into <code>main</code>.</p>
+</div>
+<div class="git-option on-main">
+ <div class="time-head"><span>Option A</span><b>Fix once on main</b></div>
+ <p>Upgrade the dependency on <code>main</code> at C5. Build A2 and B2 from C5 and confirm both new versions for release.</p>
+ <svg class="scene git" viewBox="0 0 556 260" role="img" aria-label="Fix the CVE once on main at C5. Build A2 and B2 from C5. Test C2 through C5 for A and C3 through C5 for B, then release both."><text x="5" y="61" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M53 56H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><circle cx="85" cy="56" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="85" cy="56" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="85" y="28" font-size="17" fill="#162e43" text-anchor="middle" font-weight="650">A1 · UAT</text><text x="85" y="88" font-size="17" fill="#245eb3" text-anchor="middle" font-weight="650">C1</text><circle cx="185" cy="56" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="185" cy="56" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><text x="185" y="28" font-size="17" fill="#162e43" text-anchor="middle" font-weight="650">B1 · UAT</text><text x="185" y="88" font-size="17" fill="#245eb3" text-anchor="middle" font-weight="650">C2</text><circle cx="285" cy="56" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="285" y="28" font-size="17" fill="#162e43" text-anchor="middle" font-weight="650">Codecut</text><text x="285" y="88" font-size="17" fill="#245eb3" text-anchor="middle" font-weight="650">C3</text><circle cx="385" cy="56" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><text x="385" y="28" font-size="17" fill="#162e43" text-anchor="middle" font-weight="650">Later work</text><text x="385" y="88" font-size="17" fill="#245eb3" text-anchor="middle" font-weight="650">C4</text><circle cx="485" cy="56" r="10.5" fill="white" stroke="#006e60" stroke-width="1.2"/><circle cx="485" cy="56" r="5.9" fill="#006e60" stroke="#006e60" stroke-width="2.75"/><text x="485" y="28" font-size="17" fill="#006e60" text-anchor="middle" font-weight="650">CVE fix</text><text x="485" y="88" font-size="17" fill="#006e60" text-anchor="middle" font-weight="650">C5</text><text x="4" y="119" font-size="16.5" fill="#52687a" text-anchor="start" font-weight="630">PP regression</text><text x="4" y="152" font-size="17" fill="#162e43" text-anchor="start" font-weight="640">Module A</text><rect x="137" y="128" width="397" height="35" rx="7" fill="#e8f1fd" stroke="none" stroke-width="1"/><text x="335.5" y="151" font-size="17" fill="#245eb3" text-anchor="middle" font-weight="650">C2 through C5</text><text x="4" y="198" font-size="17" fill="#162e43" text-anchor="start" font-weight="640">Module B</text><rect x="237" y="174" width="297" height="35" rx="7" fill="#f0ebfd" stroke="none" stroke-width="1"/><text x="385.5" y="197" font-size="17" fill="#6d4aa6" text-anchor="middle" font-weight="650">C3 through C5</text><rect x="137" y="222" width="397" height="34" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="335" y="245" font-size="17" fill="#006e60" text-anchor="middle" font-weight="670">Release A2 + B2 from C5</text></svg>
+ <p class="check-range"><b>Viable with wider regression coverage</b> Test every change since each UAT build. A starts after C1 and B starts after C2. Both include the fix at C5.</p>
+</div></div>
+<div class="git-option shared">
+ <div class="shared-copy"><div class="time-head"><span>Option B</span><b>One codecut, one shared fix</b></div>
+ <p>Tag the codecut commit C3 on <code>main</code>. Create <code>fix/AB</code> from that tag and apply the CVE fix once for both modules.</p>
+ <p class="check-range"><b>One release commit, one merge back to main</b> Build and test both modules from the fixed commit. Release A2 and B2 together, then merge <code>fix/AB</code> back into <code>main</code>.</p></div>
+ <svg class="scene git" viewBox="0 0 556 260" role="img" aria-label="Tag C3 at codecut. Create fix/AB from that tag, apply the shared CVE fix once, rebuild both modules and run PP regression. Release A2 and B2 from the same fixed commit, then merge fix/AB back into main."><text x="5" y="76" font-size="16" fill="#245eb3" text-anchor="start" font-weight="660" class="mono">main</text><path d="M56 71H546" stroke="#245eb3" fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr245eb3)"/><path d="M160 71 C221 71 184 188 263 188 H337" stroke="#006e60" fill="none" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/><path d="M337 188 H407 C470 188 424 71 489 71" stroke="#006e60" fill="none" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr006e60)"/><text x="5" y="193" font-size="16" fill="#006e60" text-anchor="start" font-weight="660" class="mono">fix/AB</text><circle cx="82" cy="71" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="160" cy="71" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="160" cy="71" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><circle cx="267" cy="71" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="344" cy="71" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="411" cy="71" r="5.9" fill="white" stroke="#245eb3" stroke-width="2.75"/><circle cx="497" cy="71" r="10.5" fill="white" stroke="#245eb3" stroke-width="1.2"/><circle cx="497" cy="71" r="5.9" fill="#245eb3" stroke="#245eb3" stroke-width="2.75"/><rect x="67" y="6" width="186" height="36" rx="7" fill="#e8f1fd" stroke="none" stroke-width="1"/><text x="160" y="30" font-size="17" fill="#245eb3" text-anchor="middle" font-weight="660">Codecut tag · C3</text><path d="M160 42V60" stroke="#245eb3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="340" y="46" font-size="16.5" fill="#52687a" text-anchor="middle" font-weight="580">Later commits</text><text x="490" y="46" font-size="16.5" fill="#162e43" text-anchor="middle" font-weight="640">Merge back</text><circle cx="337" cy="188" r="10.5" fill="white" stroke="#006e60" stroke-width="1.2"/><circle cx="337" cy="188" r="5.9" fill="#006e60" stroke="#006e60" stroke-width="2.75"/><text x="337" y="141" font-size="18" fill="#006e60" text-anchor="middle" font-weight="670">One CVE fix</text><text x="337" y="165" font-size="16.8" fill="#162e43" text-anchor="middle" font-weight="610">Rebuild A2 + B2</text><path d="M337 199V222" stroke="#006e60" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="181" y="222" width="312" height="34" rx="7" fill="#ddf5eb" stroke="none" stroke-width="1"/><text x="337" y="245" font-size="17" fill="#006e60" text-anchor="middle" font-weight="670">PP regression → Release A2 + B2</text></svg>
+</div></article><div class="block"><div class="group-head"><h3>When should we run regression for a shared library change?</h3><span class="status open">Team decision</span></div><div class="pane brief "><table aria-label="Shared library regression timing"><colgroup><col style="width:29%"><col style="width:34%"><col style="width:37%"></colgroup><thead><tr><th scope="col">Option</th><th scope="col">Pros</th><th scope="col">Cons</th></tr></thead><tbody><tr class=""><th scope="row">Before merging to <code>main</code><span class="rule-detail">Test affected modules before the merge.</span></th><td data-label="Pros"><ul class="points"><li>Catch issues in A before other changes build on the shared library update.</li></ul></td><td data-label="Cons"><ul class="points"><li>B must wait for regression tests on affected modules.</li><li>If A fails, B’s merge may have to wait for a fix.</li></ul></td></tr><tr class=""><th scope="row">Before each module releases<span class="rule-detail">Test the version selected for prod.</span></th><td data-label="Pros"><ul class="points"><li>B can merge once its own checks pass.</li><li>Each module tests the exact version it plans to ship.</li></ul></td><td data-label="Cons"><ul class="points"><li>A may discover the issue late.</li><li>With one codecut, A’s failure can delay both releases.</li></ul></td></tr></tbody></table></div></div><div class="take"><div><strong>Open question</strong> If A fails, can B merge? Who owns the fix?</div></div></section><section class="s5" id="s5" aria-label="Module Diff Detection"><div class="head"><div><h1><span>05</span>Module Diff Detection</h1><p>Compare each module’s prod version with its planned build.</p></div><span class="status ">Proposed workflow</span></div><div class="pane scope">
+<p class="scope-config"><code>grn-metadata</code> defines each module’s code folders and dependency paths, plus non-prod folders and global non-prod file patterns.</p>
+<table aria-label="How changed files are grouped for each module">
+<colgroup><col style="width:34%"><col style="width:42%"><col style="width:24%"></colgroup>
+<thead><tr><th scope="col">Changed files</th><th scope="col">Rule</th><th scope="col">HTML report</th></tr></thead><tbody><tr class="source"><th scope="row"><span class="group-id">1</span><span>This module’s code folders</span></th>
+ <td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Keep files that pass the non-prod filter</span></td><td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><b>Code changes</b></td></tr><tr class="deps"><th scope="row"><span class="group-id">2</span><span>This module’s dependency folders<span class="java-folders"><b>Java</b> Folders in <code>grn-metadata</code> + folders Gradle detects</span></span></th>
+ <td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Keep files that pass the non-prod filter<span class="java-files">Warn if <code>build.gradle</code> is missing from the include list.</span></span></td><td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><b>Dependency changes</b></td></tr><tr class="omit"><th scope="row"><span class="group-id">3</span><span>Other modules’ code folders</span></th>
+ <td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Skip folders outside this module’s dependencies</span></td><td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><b>Excluded</b></td></tr><tr class="omit"><th scope="row"><span class="group-id">4</span><span>Declared non-prod folders</span></th>
+ <td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Skip the entire folder</span></td><td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><b>Excluded</b></td></tr><tr class="rest"><th scope="row"><span class="group-id">5</span><span>Remaining files</span></th>
+ <td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span>Add non-prod files filtered out of rows 1 and 2</span></td><td><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><b>Other</b></td></tr></tbody></table></div></section><section class="s6" id="s6" aria-label="Release-Level Code Diff"><div class="head"><div><h1><span>06</span>Release-Level Code Diff</h1><p>Do we still need a release-level code diff for shared libraries, as we had with <code>main → release/prod</code>?</p></div><span class="status open">Team decision</span></div><div class="pane diff-review">
+<div><b>Module diff <small>Always</small></b><p>Compare prod with the planned module build, including fixes and shared library changes.</p></div>
+<div><b>Release diff <small>Optional</small></b><div class="release-comparison">
+<p><b>Previous release’s initial codecut → Current release’s initial codecut</b></p>
+<p>Review new or changed shared libraries. This diff excludes regression fixes and hotfixes after the current codecut.</p>
+</div></div>
+<div class="tag-rule"><b>Release tags</b><p>For this check, keep each release tag on its initial codecut. Otherwise, skip the extra tag.</p></div>
+</div></section><section class="s7" id="s7" aria-label="Java Dependency Management"><div class="head"><div><h1><span>07</span>Java Dependency Management</h1><p>Which Java modules are affected by a CVE or EOL dependency update?</p></div></div><div class="pane brief "><table aria-label="Java dependency management options"><colgroup><col style="width:29%"><col style="width:34%"><col style="width:37%"></colgroup><thead><tr><th scope="col">Option</th><th scope="col">Pros</th><th scope="col">Cons</th></tr></thead><tbody><tr class=""><th scope="row"><span>Root <code>build.gradle</code> + file diff</span><small>Current</small></th><td data-label="Pros"><ul class="points"><li>Manage dependency versions in one place for the whole monorepo.</li></ul></td><td data-label="Cons"><ul class="points"><li>A root file change alone cannot tell us which modules use the new version.</li></ul></td></tr><tr class=""><th scope="row"><span>Module <code>build.gradle</code> + file diff</span></th><td data-label="Pros"><ul class="points"><li>Each module’s file diff shows its own version changes.</li></ul></td><td data-label="Cons"><ul class="points"><li>The same upgrade requires edits in multiple files.</li><li>Versions can drift between modules.</li></ul></td></tr><tr class="selected"><th scope="row"><span>Root <code>build.gradle</code> + file diff <span class="plus-check">+ Gradle dependency check</span></span><small>Preferred</small></th><td data-label="Pros"><ul class="points"><li>Keep one version policy across the repo.</li><li>See which modules use a changed version, including indirect dependencies.</li></ul></td><td data-label="Cons"><ul class="points"><li>Checking all Java modules increases HTML report time from <b>under 3 minutes</b> to <b>about 30 minutes</b>.</li></ul></td></tr></tbody></table></div><div class="block"><div class="group-head"><h3>Gradle dependency check</h3></div><div class="gradle-policy pane">
+<p>Compare the dependency versions Gradle resolves for prod and the planned build.</p>
+<div><b>Every run</b><span>Check all Java modules, even when no build file changed.</span></div>
+<div><b>Only on build file changes</b><ul class="points"><li>If the root <code>build.gradle</code> changes, check all Java modules.</li><li>Otherwise, check only modules whose own <code>build.gradle</code> changed.</li></ul></div>
+</div></div><div class="take"><div><a href="https://docs.gradle.org/current/userguide/viewing_debugging_dependencies.html" target="_blank" rel="noopener">Gradle guide <svg class="icon link" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div><div class="help"><svg class="icon ai" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M10 3Q11.2 11 19.5 12.5Q11.2 14 10 22Q8.8 14 .5 12.5Q8.8 11 10 3ZM19 0Q19.6 4.5 24 5Q19.6 5.6 19 10Q18.4 5.6 14 5Q18.4 4.5 19 0Z"/></svg><span>AI can generate and compare the Gradle dependency reports.</span></div></div></section></main>
+<footer><span>Monorepo Releases &nbsp; / &nbsp; ADR 01</span><a href="#top">Back to top ↑</a></footer>
+</div>
+<div id="editbar" hidden>
+<span id="edit-status" role="status"></span>
+<button id="undo" type="button" disabled>Undo</button>
+<button id="redo" type="button" disabled>Redo</button>
+<button id="save-copy" type="button" hidden><svg class="icon download" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Save a copy</button>
+<button id="save-html" type="button" title="Save changes to the current HTML file (Ctrl+S)"><svg class="icon save" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l4 4v14H3V3h1Zm3 0v6h9V3M7 21v-8h10v8"/></svg> <span>Save</span></button>
+</div>
+<dialog id="edit-label">
+ <form method="dialog">
+  <label for="label-input">Edit diagram label</label>
+  <input id="label-input" autocomplete="off" required>
+  <div><button id="cancel-label" type="button">Cancel</button><button value="apply" id="apply-label">Apply</button></div>
+ </form>
+</dialog>
+<script>const topics=[...document.querySelectorAll('main>section')]
+const links=[...document.querySelectorAll('nav a')]
+const menu=document.querySelector('nav')
+const full=document.querySelector('#full')
+let current=-1
+function updateLocation(){
+ const offset=menu.offsetHeight+Math.min(135,innerHeight*.18)
+ let ix=0
+ topics.forEach((s,i)=>{if(s.getBoundingClientRect().top<=offset)ix=i})
+ if(scrollY+innerHeight>=document.documentElement.scrollHeight-2){
+  const requested=topics.findIndex(t=>'#'+t.id===location.hash)
+  ix=requested>=0 && topics[requested].getBoundingClientRect().top>=menu.offsetHeight-2 ? requested : topics.length-1
+ }
+ if(ix!==current){
+   current=ix
+   links.forEach((item,n)=>{if(n===ix)item.setAttribute('aria-current','location');else item.removeAttribute('aria-current')})
+   const target=links[ix]
+   if(menu.scrollWidth>menu.clientWidth)menu.scrollLeft=target.offsetLeft-(menu.clientWidth-target.offsetWidth)/2
+ }
+}
+document.querySelector('#print').onclick=()=>window.print()
+if(!document.fullscreenEnabled)full.hidden=true
+full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{full.hidden=true}}
+window.addEventListener('scroll',updateLocation,{passive:true})
+window.addEventListener('resize',updateLocation)
+window.addEventListener('load',updateLocation)
+window.addEventListener('hashchange',updateLocation)
+window.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.target.isContentEditable||e.target.closest('input,textarea,dialog'))return
+ let dest=e.key==='ArrowLeft'?current-1:e.key==='ArrowRight'?current+1:-1
+ if(links[dest]){e.preventDefault();links[dest].click()}
+})
+updateLocation()
+
+
+// Keep the standalone editor in the document when saving it.
+;(() => {
+ const $=s=>document.querySelector(s)
+ const edit=$('#edit'),bar=$('#editbar'),save=$('#save-html'),hint=$('#edit-status')
+ const undo=$('#undo'),redo=$('#redo'),dialog=$('#edit-label'),input=$('#label-input')
+ const root=$('.frame'), fresh=document.documentElement.cloneNode(true)
+ const copyButton=$('#save-copy')
+ const filename=decodeURIComponent(location.pathname.split('/').pop())
+ const direct=location.protocol==='file:' && typeof window.showOpenFilePicker==='function'
+ let handle=null,diskText=null,saving=false,offerCopy=!direct,noticeTimer
+ const targets=[],back=[],forward=[]
+ let editing=false,ready=false,dirty=false,lastSaved='',labelTarget=null
+ const svgNode=e=>e instanceof SVGTextElement
+ const readValue=e=>svgNode(e)?e.textContent:e.innerHTML
+ const snapshot=()=>JSON.stringify(targets.map(readValue))
+
+ function addField(el){
+   targets.push(el)
+   el.setAttribute('data-field','')
+ }
+ // Keep each field local to a paragraph, a list, a cell or a label.
+ function prepare(el){
+   if(el.matches('svg,button,script,style,br,i:empty'))return
+   if(el.matches('ul.points,.route ol')){addField(el);return}
+   const children=Array.from(el.children)
+   if(children.every(k=>k.matches('b,strong,code,em,br,sub,sup')) &&
+      (el.textContent.trim()||el.matches('adr-text,td,p,th,h2,h3')||el.querySelector('br')) &&
+      !el.matches('.commit-history,.take,.limit,.brand,.time-head,.method-name,.choice-title,.route-title,.case-head,.result,.group-head,.tag-rule,.after,.safetyline')){
+     addField(el);return
+   }
+   for(const child of [...el.childNodes]){
+     if(child.nodeType===1)prepare(child)
+     else if(child.nodeType===3&&child.data.trim()){
+       const fragment=document.createElement('adr-text')
+       child.replaceWith(fragment);fragment.append(child);addField(fragment)
+     }
+   }
+ }
+ function setup(){
+   for(const el of root.querySelectorAll('.brand b,.brand span,.legend,main,footer'))prepare(el)
+   for(const link of links){
+     let name=link.querySelector('adr-text')
+     if(!name){
+       const text=link.lastChild
+       name=document.createElement('adr-text')
+       text.replaceWith(name);name.append(text)
+     }
+     addField(name)
+     link.addEventListener('dblclick',()=>{if(editing)editLabel(name)})
+     link.addEventListener('keydown',ev=>{
+       if(editing&&ev.key==='F2'){ev.preventDefault();editLabel(name)}
+     })
+   }
+   for(const el of root.querySelectorAll('main svg text')){
+     if(!el.dataset.maxLabel)el.dataset.maxLabel=Math.max(28,Math.ceil(el.getComputedTextLength()+6))
+     addField(el)
+   }
+   lastSaved=snapshot()
+   ready=true
+ }
+ function syncLabels(){
+   topics.forEach((s,i)=>{
+     const heading=s.querySelector('h1')
+     const title=heading.textContent.slice(heading.firstElementChild?.textContent.length||0).trim()
+     if(title){s.setAttribute('aria-label',title);links[i].title=editing?'Double-click to edit the navigation label':title}
+   })
+   for(const table of root.querySelectorAll('.brief table')){
+     const headings=[...table.querySelectorAll('thead th')].map(th=>th.textContent)
+     for(const cell of table.querySelectorAll('td'))cell.dataset.label=headings[cell.cellIndex]
+   }
+ }
+ function refresh(message=''){
+   clearTimeout(noticeTimer)
+   bar.hidden=!editing&&!dirty&&!saving&&!message
+   if(message&&!editing&&!dirty&&!saving)noticeTimer=setTimeout(()=>refresh(),4000)
+   document.body.classList.toggle('has-bar',!bar.hidden)
+   undo.disabled=!back.length
+   redo.disabled=!forward.length
+   save.hidden=!direct
+   save.disabled=!dirty||saving
+   save.querySelector('span').textContent=saving?'Saving…':'Save'
+   copyButton.hidden=!offerCopy
+   copyButton.disabled=saving
+   const info=!direct?'Open the local HTML in desktop Edge or Chrome to save in place.'
+     :!dirty?'Click text or a diagram label to edit.'
+     :handle?'Unsaved changes · Ctrl+S to save.'
+     :'First save · Select '+filename+' and allow edits.'
+   hint.textContent=message||(saving?'Saving changes…':info)
+ }
+ function mode(state){
+   if(!ready)setup()
+   editing=state
+   document.body.classList.toggle('editing',editing)
+   edit.setAttribute('aria-pressed',String(editing))
+   edit.querySelector('span').textContent=editing?'Done':'Edit'
+   for(const e of targets){
+     if(e.closest('nav')){e._prior=readValue(e);continue}
+     if(svgNode(e)){
+       if(editing)e.setAttribute('tabindex','0')
+       else e.removeAttribute('tabindex')
+     }else{
+       if(editing)e.setAttribute('contenteditable','true')
+       else e.removeAttribute('contenteditable')
+     }
+     e._prior=readValue(e)
+   }
+   syncLabels();refresh()
+ }
+ function update(e,split=false){
+   if(!e)return
+   const old=e._prior,value=readValue(e)
+   if(old===value)return
+   const now=Date.now(),last=back.at(-1)
+   if(!split&&!forward.length&&last?.el===e&&now-last.time<850){
+     last.after=value;last.time=now
+   }else{
+     back.push({el:e,before:old,after:value,time:split?0:now})
+     if(back.length>250)back.shift()
+   }
+   e._prior=value;forward.length=0
+   dirty=snapshot()!==lastSaved
+   syncLabels();refresh()
+ }
+ function setLabel(el,value){
+   el.textContent=value
+   el.removeAttribute('textLength');el.removeAttribute('lengthAdjust')
+   if(el.getComputedTextLength()>Number(el.dataset.maxLabel)){
+     el.setAttribute('textLength',el.dataset.maxLabel)
+     el.setAttribute('lengthAdjust','spacingAndGlyphs')
+   }
+ }
+ function replay(reverse){
+   const step=(reverse?back:forward).pop()
+   if(!step)return
+   const e=step.el,value=reverse?step.before:step.after
+   if(svgNode(e))setLabel(e,value)
+   else e.innerHTML=value
+   step.time=0;e._prior=value
+   ;(reverse?forward:back).push(step)
+   dirty=snapshot()!==lastSaved
+   syncLabels();refresh()
+   if(!editing)return
+   if(!svgNode(e)&&!e.closest('nav')){
+     e.focus({preventScroll:true})
+     const selection=getSelection()
+     selection.selectAllChildren(e);selection.collapseToEnd()
+   }
+   const r=e.getBoundingClientRect()
+   if(r.top<menu.offsetHeight||r.bottom>innerHeight-bar.offsetHeight-20)e.scrollIntoView({block:'center'})
+ }
+ function editLabel(el){
+   labelTarget=el
+   dialog.querySelector('label').textContent=svgNode(el)?'Edit diagram label':'Edit navigation label'
+   input.value=el.textContent
+   dialog.returnValue='cancel'
+   dialog.showModal()
+   input.select()
+ }
+ $('#cancel-label').onclick=()=>dialog.close('cancel')
+ dialog.addEventListener('close',()=>{
+   if(dialog.returnValue==='apply'&&input.value.trim()){
+     if(svgNode(labelTarget))setLabel(labelTarget,input.value.trim())
+     else labelTarget.textContent=input.value.trim()
+     update(labelTarget,true)
+   }
+   labelTarget=null
+ })
+ root.addEventListener('click',ev=>{
+   if(!editing)return
+   if(svgNode(ev.target)){ev.preventDefault();editLabel(ev.target);return}
+   if(ev.target.closest('[contenteditable]')&&ev.target.closest('a'))ev.preventDefault()
+ })
+ root.addEventListener('input',ev=>{
+   if(editing)update(ev.target.closest('[contenteditable]'),ev.inputType==='insertFromPaste')
+ })
+ // Only insert text from outside the report, never scripts, remote images or styles.
+ root.addEventListener('paste',ev=>{
+   if(!editing||!ev.target.closest('[contenteditable]'))return
+   ev.preventDefault()
+   document.execCommand('insertText',false,ev.clipboardData.getData('text/plain'))
+ })
+ root.addEventListener('drop',ev=>{if(editing)ev.preventDefault()})
+ function nextBullet(ev,field){
+   const s=getSelection()
+   if(!s.rangeCount)return
+   const r=s.getRangeAt(0)
+   const li=(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement).closest('li')
+   if(!li||!li.contains(r.endContainer))return
+   let dest
+   if(ev.key==='Enter'&&!ev.shiftKey){
+     ev.preventDefault()
+     r.deleteContents()
+     r.setEnd(li,li.childNodes.length)
+     dest=document.createElement('li')
+     dest.append(r.extractContents())
+     if(!dest.textContent)dest.innerHTML='<br>'
+     if(!li.textContent)li.innerHTML='<br>'
+     li.after(dest)
+   }else if(ev.key==='Backspace'&&!li.textContent&&li.previousElementSibling){
+     ev.preventDefault()
+     dest=li.previousElementSibling;li.remove()
+   }else return
+   r.selectNodeContents(dest);r.collapse(ev.key==='Enter')
+   s.removeAllRanges();s.addRange(r);update(field,true)
+ }
+ document.addEventListener('keydown',ev=>{
+   if(dialog.open||ev.isComposing)return
+   const key=ev.key.toLowerCase()
+   if((ev.metaKey||ev.ctrlKey)&&(editing||dirty)){
+     if(key==='s'){ev.preventDefault();saveCurrent();return}
+     if(key==='z'||key==='y'){ev.preventDefault();replay(key==='z'&&!ev.shiftKey);return}
+   }
+   if(!editing)return
+   if(svgNode(ev.target)&&['Enter',' '].includes(ev.key)){ev.preventDefault();editLabel(ev.target);return}
+   const field=ev.target.closest('[contenteditable]')
+   if(!field)return
+   if(ev.key==='Escape'){ev.target.blur();return}
+   if(field.matches('ul,ol')&&['Enter','Backspace'].includes(ev.key))nextBullet(ev,field)
+   else if(ev.key==='Enter'){ev.preventDefault();document.execCommand('insertLineBreak')}
+ })
+ function serialize(){
+   syncLabels()
+   const page=fresh.cloneNode(true)
+   const copy=root.cloneNode(true)
+   copy.querySelector('#edit').replaceWith(fresh.querySelector('#edit').cloneNode(true))
+   copy.querySelectorAll('[data-field]').forEach(e=>{
+     e.removeAttribute('contenteditable');e.removeAttribute('tabindex');e.removeAttribute('data-field')
+   })
+   copy.querySelectorAll('nav a').forEach((e,i)=>{
+     e.removeAttribute('aria-current');e.title=topics[i].getAttribute('aria-label')
+   })
+   page.querySelector('.frame').replaceWith(copy)
+   return '<!doctype html>\n'+page.outerHTML
+ }
+ // Compare the initial file with the document as opened, before any edits.
+ // The active navigation item and fullscreen availability depend on the browser.
+ function canonical(html){
+   const clean=html.cloneNode(true)
+   clean.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'))
+   clean.querySelector('#full')?.removeAttribute('hidden')
+   return [clean.querySelector('head')?.innerHTML.trim(),clean.querySelector('body')?.innerHTML.trim()]
+     .join('\n').replace(/\r\n?/g,'\n')
+ }
+ function matchesDisk(text){
+   if(diskText!==null)return text===diskText
+   const parsed=new DOMParser().parseFromString(text,'text/html')
+   return canonical(parsed.documentElement)===canonical(fresh)
+ }
+ async function saveCurrent(){
+   if(saving||!dirty||!direct)return
+   saving=true
+   let message='',writer=null
+   refresh(handle?'Saving changes…':'Select '+filename+' to allow in-place saves.')
+   try{
+     let selected=handle
+     if(!selected){
+       ;[selected]=await window.showOpenFilePicker({
+         id:'monorepo-adr',multiple:false,
+         types:[{description:'HTML document',accept:{'text/html':['.html','.htm']}}]
+       })
+     }
+     if(selected.name!==filename){
+       message='Wrong file. Select '+filename+'. Your edits are still here.'
+       return
+     }
+     const current=await (await selected.getFile()).text()
+     if(!matchesDisk(current)){
+       handle=null
+       offerCopy=true
+       message='The file differs from the version you opened. Nothing was overwritten.'
+       return
+     }
+     if(selected.requestPermission && await selected.requestPermission({mode:'readwrite'})!=='granted'){
+       offerCopy=true
+       message='Write access denied. Your edits are still here.'
+       return
+     }
+     const body=serialize(),savedState=snapshot()
+     writer=await selected.createWritable()
+     // Check again after the permission dialog, before committing any changes.
+     if(await (await selected.getFile()).text()!==current){
+       handle=null
+       offerCopy=true
+       message='The file changed while saving. Nothing was overwritten.'
+       return
+     }
+     await writer.write(body)
+     await writer.close()
+     writer=null
+     handle=selected
+     diskText=body
+     offerCopy=false
+     lastSaved=savedState
+     dirty=snapshot()!==lastSaved
+     message=dirty?'Saved. Newer edits are still pending.':'Saved to '+filename
+   }catch(err){
+     if(err.name==='AbortError'){
+       message='Save canceled. Your edits are still here.'
+     }else{
+       handle=null
+       offerCopy=true
+       message='Could not write to '+filename+'. Check file access and try again.'
+     }
+   }finally{
+     if(writer)try{await writer.abort()}catch{}
+     saving=false
+     refresh(message)
+   }
+ }
+ function exportCopy(){
+   const body=serialize()
+   const url=URL.createObjectURL(new Blob([body],{type:'text/html;charset=utf-8'}))
+   const a=document.createElement('a')
+   a.href=url;a.download=(filename.replace(/\.html?$/i,'')||'independent-releases')+'-edited.html'
+   document.body.append(a);a.click();a.remove()
+   setTimeout(()=>URL.revokeObjectURL(url),60000)
+   refresh('Copy requested. The original file is unchanged.')
+ }
+ edit.onclick=()=>mode(!editing)
+ undo.onclick=()=>replay(true)
+ redo.onclick=()=>replay(false)
+ save.onclick=saveCurrent
+ copyButton.onclick=exportCopy
+ window.addEventListener('beforeunload',ev=>{if(dirty||saving){ev.preventDefault();ev.returnValue=''}})
+})()
+
+</script>
+</body></html>
